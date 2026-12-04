@@ -325,8 +325,6 @@ td.s{font-weight:700;color:var(--ink);background:#faf9f6;white-space:nowrap}
 <div class="wrap">
   <nav class="tabs">
     <button data-tab="today" class="active">오늘</button>
-    <button data-tab="cond">지휘대</button>
-    <button data-tab="explore">세특 탐색</button>
     <button data-tab="record">내 기록</button>
     <button data-tab="sched">스케줄</button>
     <button data-tab="qa">질문</button>
@@ -379,42 +377,6 @@ td.s{font-weight:700;color:var(--ink);background:#faf9f6;white-space:nowrap}
       <h2>내 질문</h2>
       <div class="hint">선생님 답이 오면 여기와 [오늘] 화면에 표시됩니다.</div>
       <div id="qaMyList"></div>
-    </div>
-  </section>
-
-  <!-- 지휘대 -->
-  <section id="tab-cond" hidden>
-    <div class="card">
-      <div class="eyebrow">CONDUCTOR</div>
-      <h2>지휘대 — 나의 진로·학습 궤</h2>
-      <div class="hint">공공 도구(어디가·EBSi·함께학교)에서 <b>무엇을 하고 무엇을 가져올지</b> 순서대로 안내합니다. 가져온 것은 <b>방향(다음 행동)만</b> 적습니다.</div>
-      <div class="prog"><i id="cdBar" style="width:0%"></i></div>
-      <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:14px" id="cdRate">—</div>
-      <div id="cdNow"></div>
-      <div class="cd-ridge" id="cdList"></div>
-    </div>
-  </section>
-
-  <!-- 세특 탐색 -->
-  <section id="tab-explore" hidden>
-    <div class="card">
-      <div class="eyebrow">SUBJECT INQUIRY</div>
-      <h2>세특 탐색 — 과목별 탐구 방향</h2>
-      <div class="hint">과목 수업에서 <b>어떤 탐구로 뻗어갈 수 있는지</b> 방향을 찾는 도구입니다. 정한 방향은 지휘대 <b>실행 설계</b>로 이어집니다.</div>
-      <div class="lawbox">
-        ⚖️ <b>이 도구가 하지 않는 것</b> — 생기부 내용을 <b>기록·저장·분석하지 않습니다.</b> 세특 문구를 대신 써주지도 않습니다.
-        탐구는 <b>학교 정규 수업·수행평가 안에서 학생이 직접</b> 하는 것이며, 여기서는 <b>방향 탐색</b>만 돕습니다.
-      </div>
-      <div class="field" style="margin-top:14px"><label>과목 선택</label><select id="exSubj"></select></div>
-      <div id="exBody"></div>
-    </div>
-    <div class="card">
-      <div class="eyebrow">MY DIRECTION</div>
-      <h2>내가 정한 탐구 방향</h2>
-      <div class="hint">고른 방향을 <b>내 문장으로</b> 적어두세요. (생기부 원문 아님 · 다음 행동만)</div>
-      <div id="exSaved"></div>
-      <div class="field" style="margin-top:10px"><label>탐구 방향 한 줄</label><input type="text" id="exNote" placeholder="예: 화학Ⅰ 완충용액 → 혈액 pH 조절로 수행평가 주제 잡기"></div>
-      <button class="btn" id="exSave" type="button">방향 저장</button>
     </div>
   </section>
 
@@ -672,7 +634,6 @@ function subscribe(){
   db.collection("roadmaps").doc(SID).onSnapshot(d=>{ S.roadmap=d.exists?(d.data().items||[]):[]; renderAll(); }, fbErr);
   db.collection("plans").doc(SID).onSnapshot(d=>{ S.plans=d.exists?(d.data().items||[]):[]; renderPlan(); }, fbErr);
   db.collection("usage").doc(SID).get().then(d=>{ if(d.exists){ const x=d.data(); _use={tabs:x.tabs||{},days:x.days||[],lastSeen:x.lastSeen}; } }).catch(()=>{});
-  db.collection("conductor").doc(SID).onSnapshot(d=>{ const x=d.exists?d.data():{}; S.conductor={stages:x.stages||{},explore:x.explore||[]}; renderCond(); renderExplore(); }, fbErr);
   db.collection("vocasummary").where("sid","==",SID).onSnapshot(sn=>{ const m={}; sn.forEach(d=>{ const x=d.data(); if(x.period)m[x.period]=x; }); S.voca=m; renderVoca(); }, fbErr);
   db.collection("settings").doc("academy").onSnapshot(d=>{
     const x=d.exists?d.data():{}; S.academy={notices:x.notices||[],exams:x.exams||[]}; renderNotice();
@@ -683,7 +644,9 @@ function subscribe(){
 }
 
 /* ── 탭 ── */
-const TABS=["today","cond","explore","record","sched","qa","mock","voca","plan","notice"];
+/* ★ 2026-12-04 원장 결정 «역할 나누기» — 지휘대·세특 탐색은 써밋 입시앱(입시 지휘대·탐구·수행 설계)과 겹쳐 학생 화면에서 내렸다.
+   학습관 앱은 학습관 생활(오늘·스케줄·질문·내 기록·학습계획서·공지)을 맡는다. 이미 저장된 conductor 문서는 지우지 않았다. */
+const TABS=["today","record","sched","qa","mock","voca","plan","notice"];
 function switchTab(n){
   TABS.forEach(t=>{ const el=$("tab-"+t); if(el)el.hidden=(t!==n); });
   document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===n));
@@ -1201,7 +1164,7 @@ function renderExplore(){
     const arr2=(S.conductor.explore||[]).slice(); arr2.splice(+b.dataset.xd,1); condSave({explore:arr2});
   });
 }
-$("exSave").onclick=()=>{
+if($("exSave"))$("exSave").onclick=()=>{
   const v=$("exNote").value.trim(); if(!v)return alert("탐구 방향을 적어주세요.");
   const arr=(S.conductor.explore||[]).concat([{note:v,ts:new Date().toISOString()}]);
   condSave({explore:arr}); $("exNote").value="";
@@ -1403,7 +1366,7 @@ function talkSave(){
     .then(()=>{ _talkDirty=false; S.talk[ym]={text,at}; talkRender(); toast(text?"한마디 저장":"한마디 지움"); }).catch(fbErr);
 }
 document.addEventListener("DOMContentLoaded",()=>{ const ta=$("talkTa"); if(!ta) return; ta.oninput=()=>{ _talkDirty=true; talkRender(); }; $("talkSave").onclick=talkSave; });
-function renderAll(){ renderToday(); tmRender(); renderRecord(); renderSched(); renderMock(); tgRender(); renderCond(); renderExplore(); renderVoca(); }
+function renderAll(){ renderToday(); tmRender(); renderRecord(); renderSched(); renderMock(); tgRender(); renderVoca(); }
 /* ── ④ 질문 (2026-11-23) — 내가 올린 질문과 선생님 답. 메디컬 멘토가 먼저 보고, 필요하면 과목 선생님께 넘긴다 ── */
 const QA_SUBJ=["국어","영어","수학","과학","기타"];
 const QAS={list:{}, photo:"", sending:false};
