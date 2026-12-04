@@ -1132,6 +1132,12 @@ body.role-teacher .hdr .search{display:none}
   .tiles{grid-template-columns:1fr 1fr;gap:10px}.tile{min-height:0;padding:14px;gap:8px}.tile:first-child{grid-column:1/-1}.tile .ic{width:36px;height:36px;border-radius:11px}.tile .ic svg{width:19px;height:19px}.tile h3{font-size:15.5px}.tile p{font-size:12px}.tile .big{font-size:24px}
 }
 @media print{ .hdr,.subrow{display:none!important} }
+/* ===== SUMMIT v3.1 — 비밀번호 창 ===== */
+#dsPw{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center}
+#dsPw .pw-bg{position:absolute;inset:0;background:rgba(10,22,40,.55)}
+#dsPw .pw-box{position:relative;background:#fff;border-radius:20px;padding:26px 26px 22px;width:min(420px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#dsPw .eyebrow{font-size:12.5px;font-weight:800;letter-spacing:.14em;color:var(--gold)}
+@media print{ #dsPw{display:none!important} }
 </style>
 </head>
 <body>
@@ -1919,14 +1925,14 @@ function fbInit(){
     try{
       const sdoc=await db.collection("staff").doc(user.uid).get();
       if(!sdoc.exists){ if(qaIsGoogle(user)){ qaShowReq(user); return; } authError("등록되지 않은 계정입니다. 관리자(원장)에게 문의하세요."); await auth.signOut(); return; }
-      currentRole=sdoc.data().role||"멘토"; const nm=sdoc.data().name||user.email;
+      currentRole=dsNormRole(sdoc.data().role||"멘토"); const nm=sdoc.data().name||user.email;
       $("roleSel").value=currentRole; $("roleBadge").textContent=roleLabel(currentRole)+" · "+nm;
-      QA.myName=nm; QA.mySubject=sdoc.data().subject||"";
-      if(currentRole==="단과") $("roleBadge").textContent=`${QA.mySubject} 선생님 · ${nm}`;
+      QA.myName=nm; QA.mySubject=sdoc.data().subject||sdoc.data().subj||"";
+      if(currentRole==="강사"&&QA.mySubject) $("roleBadge").textContent=`${QA.mySubject} 선생님 · ${nm}`;
       hideGate(); applyRole();
-      if(currentRole==="단과"){ qaTeacherBoot(); }
-      else if(currentRole==="강사"){ subscribeTeacher(); bootTeacher(); }
+      if(currentRole==="강사"){ subscribeTeacher(); bootTeacher(); }
       else { subscribeAll(); boot(); qaSubscribe(); }
+      dsCheckPw(sdoc.data());
     }catch(e){ authError("권한 확인 실패: "+(e.message||e)); }
   });
 }
@@ -1936,9 +1942,9 @@ function authError(m){ const x=$("authMsg"); if(x){ x.textContent=m; x.style.dis
 function teardownSubs(){ _unsub.forEach(u=>{try{u();}catch(e){}}); _unsub=[]; }
 
 function applyRole(){
-  const allowed = currentRole==="단과" ? ["qa"] : currentRole==="멘토" ? ["mine","mentor","sched","qa","lesson","msgs"] : currentRole==="강사" ? ["thome","lesson","tcons","msgs"] : TABS.filter(t=>!["mine","thome"].includes(t));
+  const allowed = currentRole==="멘토" ? ["mine","mentor","sched","qa","lesson","msgs"] : currentRole==="강사" ? ["thome","lesson","tcons","msgs","qa"] : TABS.filter(t=>!["mine","thome"].includes(t)&&(t!=="staff"||currentRole==="원장"));
   document.querySelectorAll("nav.tabs button").forEach(b=>{ b.style.display=allowed.includes(b.dataset.tab)?"":"none"; });
-  document.querySelectorAll("nav.tabs .divider").forEach(d=>{ d.style.display=(currentRole==="멘토"||currentRole==="단과")?"none":""; });
+  document.querySelectorAll("nav.tabs .divider").forEach(d=>{ d.style.display=(currentRole==="멘토"||currentRole==="강사")?"none":""; });
   dsAfterRole();
 }
 
@@ -2139,7 +2145,7 @@ function fillStudentSelects(){
 }
 
 /* ---------- tabs / role ---------- */
-const TABS=["today","mine","thome","classes","lesson","tcons","msgs","siljang","checkin","grid","sms","notice","mentor","sched","qa","tower","wonjang","analysis","mock","summer","report","students","archive","data"];
+const TABS=["today","mine","thome","classes","lesson","tcons","msgs","staff","siljang","checkin","grid","sms","notice","mentor","sched","qa","tower","wonjang","analysis","mock","summer","report","students","archive","data"];
 function switchTab(name){
   document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
   TABS.forEach(t=>$("tab-"+t).hidden=(t!==name));
@@ -4830,7 +4836,7 @@ function dsNavBadge(tab,n,cls){                          /* v2 대체 */
 }
 function dsBuildBnav(){                                 /* v2 대체 */
   const box=$("dsBnav"); if(!box)return;
-  const items = currentRole==="단과" ? [["qa","q","질문"]] : currentRole==="멘토" ? [["mine","users1","내 학생"],["mentor","book","일지"],["sched","cal","시간표"],["msgs","send","메시지"],["__menu","menu","메뉴"]]
+  const items = currentRole==="멘토" ? [["mine","users1","내 학생"],["mentor","book","일지"],["sched","cal","시간표"],["msgs","send","메시지"],["__menu","menu","메뉴"]]
     : currentRole==="강사" ? [["thome","home","홈"],["lesson","book","수업일지"],["tcons","msg","상담"],["msgs","send","메시지"],["__menu","menu","메뉴"]]
     : [["today","home","오늘"],["siljang","pen","기록"],["checkin","check","출석"],["msgs","send","메시지"],["__menu","menu","메뉴"]];
   box.innerHTML=items.filter(([t])=>t==="__menu"||dsVisible(t)).map(([t,i,l])=>`<button type="button" data-tab="${t}">${dsIc(i)}${l}</button>`).join("");
@@ -4849,9 +4855,10 @@ function dsAfterSwitch(name){                           /* v2 대체 */
   if(name==="lesson") renderLesson();
   if(name==="tcons") renderTcons();
   if(name==="msgs") renderMsgs();
+  if(name==="staff") renderStaff();
   window.scrollTo(0,0);
 }
-function dsLanding(){ switchTab(currentRole==="단과"?"qa": currentRole==="멘토"?"mine": currentRole==="강사"?"thome":"today"); }  /* v2 대체 */
+function dsLanding(){ switchTab(currentRole==="멘토"?"mine": currentRole==="강사"?"thome":"today"); }  /* v2 대체 */
 function dsAfterRole(){                                 /* v2 대체 */
   document.body.classList.toggle("role-teacher",currentRole==="강사");
   dsSyncGroups(); dsBuildBnav(); dsFillSearch();
@@ -4880,13 +4887,14 @@ function dsSubscribeExtra(){
     _unsub.push(tq.onSnapshot(s=>{ S.tcons=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||dsTs(b.createdAt)-dsTs(a.createdAt)); refresh(); },fbErr)); }
   _unsub.push(db.collection("threads").where("members","array-contains",uid).onSnapshot(s=>{
     S.threads=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>dsTs(b.lastAt)-dsTs(a.lastAt)); refresh(); },fbErr));
-  db.collection("staff").get().then(s=>{ S.staffList=s.docs.map(d=>({uid:d.id,name:d.data().name||d.data().email||"직원",role:d.data().role||""}))
+  db.collection("staff").get().then(s=>{ S.staffList=s.docs.map(d=>({uid:d.id,name:d.data().name||d.data().email||"직원",role:dsNormRole(d.data().role||"")}))
     .sort((a,b)=>a.name.localeCompare(b.name,"ko")); try{ if($("tab-classes")&&!$("tab-classes").hidden) renderClasses(); }catch(e){} }).catch(e=>console.warn("직원 목록",e));
 }
 function subscribeTeacher(){
   teardownSubs();
   S={students:[],logs:{},mocks:{},consults:{},mentorlogs:{},monthlyevals:{},schedules:{},roadmaps:{},conductor:{},vocasum:{},usage:{},academy:{notices:[],exams:[],admInfo:[]},alertAcks:{},classes:[],lessons:{},tcons:[],threads:[]};
   dsSubscribeExtra();
+  qaTeacherBoot();
 }
 function bootTeacher(){ try{ initMonths(); }catch(e){} dsLanding(); }
 
@@ -5222,8 +5230,166 @@ function dsInitV3(){
   tm.addEventListener("keydown",e=>{ if(e.target.id==="msgText"&&e.key==="Enter"&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); dsSendMsg(); } });
 }
 
+/* =====================================================================
+   SUMMIT v3.1 — '단과' 역할을 '강사'로 합치기 · 직원 계정 관리(원장) · 비밀번호 변경
+   v3 스크립트 바로 뒤에 붙입니다.
+   ===================================================================== */
+
+/* ---------- 1. 역할 합치기: '단과' 계정은 '강사'로 동작 ---------- */
+const ROLE_ALIAS={ "단과":"강사" };
+function dsNormRole(r){ return ROLE_ALIAS[r]||r; }
+let DS_ME={};   // 로그인한 직원 문서
+(function(){   // 질문함(qa)은 '소통' 묶음으로, 직원 계정(staff)은 '관리' 묶음으로
+  const m=DS_GROUPS.find(g=>g.g==="메디컬 멘토"); if(m) m.tabs=m.tabs.filter(t=>t!=="qa");
+  const s=DS_GROUPS.find(g=>g.g==="소통"); if(s&&!s.tabs.includes("qa")) s.tabs.push("qa");
+  const a=DS_GROUPS.find(g=>g.g==="관리"); if(a&&!a.tabs.includes("staff")) a.tabs.push("staff");
+  DS_TAB_ICON.staff="users1";
+  DS_PAGE.staff={r:"관리",e:"원장만",t:"직원 계정",d:"강사·메디컬 멘토 계정을 만들고 역할을 정합니다. 비밀번호는 만들 때 한 번만 보이고, 첫 로그인 때 본인이 바꿉니다."};
+})();
+
+/* ---------- 2. 직원 계정 관리 (원장) ---------- */
+let STF={rows:null,results:[]};
+function dsGenPw(){
+  const A="abcdefghjkmnpqrstuvwxyz", D="23456789", all=A+A.toUpperCase().replace(/[IO]/g,"")+D;
+  const r=new Uint32Array(10); crypto.getRandomValues(r);
+  let p=[...r].map(x=>all[x%all.length]).join("");
+  if(!/[0-9]/.test(p)) p=p.slice(0,9)+D[r[0]%D.length];
+  return p;
+}
+function dsLoadStaff(){
+  return db.collection("staff").get().then(s=>{ STF.rows=s.docs.map(d=>({uid:d.id,...d.data()}))
+    .sort((a,b)=>({원장:0,실장:1,멘토:2,강사:3,단과:3}[a.role]??9)-({원장:0,실장:1,멘토:2,강사:3,단과:3}[b.role]??9)||String(a.name).localeCompare(String(b.name),"ko"));
+    S.staffList=STF.rows.map(x=>({uid:x.uid,name:x.name||x.email||"직원",role:dsNormRole(x.role||"")})); renderStaff(); }).catch(fbErr);
+}
+function renderStaff(){
+  if(!$("tab-staff")) return;
+  if(currentRole!=="원장"){ $("stfBox").innerHTML='<div class="card"><div class="empty">원장만 볼 수 있는 화면입니다.</div></div>'; return; }
+  if(!STF.rows){ $("stfBox").innerHTML='<div class="card"><div class="empty">직원 목록을 불러오는 중…</div></div>'; dsLoadStaff(); return; }
+  const editable=r=>["강사","멘토","단과"].includes(r.role);
+  const rows=STF.rows.map(r=>`<tr><td><b style="color:var(--ink)">${esc(r.name||"–")}</b></td>
+      <td>${r.role==="단과"?'<span class="sg gold">단과 → 강사로 합치기</span>':esc(roleLabel(r.role||""))}</td><td>${esc(r.subj||"")}</td>
+      <td style="color:var(--muted)">${esc(r.email||"")}</td>
+      <td>${r.mustChangePw?'<span class="sg navy">첫 로그인 전</span>':'<span class="sg green">사용 중</span>'}</td>
+      <td style="text-align:right">${editable(r)?`<select data-role-of="${r.uid}" style="min-height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit">
+        <option value="" selected>역할 바꾸기</option><option value="강사">강사</option><option value="멘토">메디컬 멘토</option></select>`:""}</td></tr>`).join("");
+  const res=STF.results.length?`<div class="card" style="margin-top:20px;border-color:var(--gold-accent)"><div class="card-h"><h2>방금 만든 계정</h2>
+      <span class="m">비밀번호는 지금만 보입니다 · 첫 로그인 때 본인이 바꿉니다</span></div>
+      <table><tr><th>이름</th><th>로그인 이메일</th><th>처음 비밀번호</th><th>결과</th></tr>
+      ${STF.results.map(x=>`<tr><td><b>${esc(x.name||"")}</b></td><td>${esc(x.email||"")}</td><td class="num" style="font-size:16px;letter-spacing:.04em">${x.pw?esc(x.pw):"–"}</td>
+        <td>${x.ok?'<span class="sg green">완료</span>':`<span class="sg red">${esc(x.err||"실패")}</span>${x.uid?` <button class="btn sm ghost" type="button" data-retry="${x.uid}">직원 등록 다시</button>`:""}`}</td></tr>`).join("")}</table>
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" type="button" id="stfCopy">전체 복사</button><button class="btn ghost" type="button" id="stfPrint">인쇄</button><button class="btn ghost" type="button" id="stfClear">닫기</button></div></div>`:"";
+  $("stfBox").innerHTML=`<div class="cols">
+    <div class="card"><div class="card-h"><h2>직원</h2><span class="m">${STF.rows.length}명</span></div>
+      <table><tr><th>이름</th><th>역할</th><th>과목</th><th>로그인 이메일</th><th>상태</th><th></th></tr>${rows}</table>
+      ${STF.rows.some(r=>r.role==="단과")?`<div style="margin-top:12px"><button class="btn sm" type="button" id="stfMerge">'단과' 계정을 모두 '강사'로 합치기</button></div>`:""}</div>
+    <div class="card"><div class="card-h"><h2>계정 만들기</h2></div>
+      <div class="field"><label class="f">역할</label><select id="stfRole"><option value="강사">강사</option><option value="멘토">메디컬 멘토</option></select></div>
+      <div class="field" style="margin-top:12px"><label class="f">명단 — 한 줄에 한 명: 이름, 과목, 이메일</label>
+        <textarea id="stfBulk" rows="7" placeholder="정민수, 수학, minsu@gmail.com&#10;이하은, 영어, haeun@naver.com"></textarea></div>
+      <div class="hint" style="margin-top:8px">이메일은 선생님이 실제로 쓰는 주소로 넣어 주세요. 비밀번호를 잊었을 때 재설정 메일이 이 주소로 갑니다. 엑셀에서 세 칸을 그대로 복사해 붙여도 됩니다.</div>
+      <button class="btn" type="button" id="stfCreate" style="margin-top:14px">계정 만들기</button></div>
+  </div>${res}`;
+}
+async function dsCreateStaffBulk(){
+  const lines=($("stfBulk").value||"").split("\n").map(l=>l.trim()).filter(Boolean);
+  if(!lines.length) return alert("명단을 입력하세요.");
+  const role=$("stfRole").value; const btn=$("stfCreate"); btn.disabled=true; btn.textContent="만드는 중…";
+  const sec=(firebase.apps||[]).find(a=>a.name==="staffAdmin")||firebase.initializeApp(firebaseConfig,"staffAdmin");
+  const sauth=sec.auth(); const out=[];
+  for(const line of lines){
+    const [name,subj,email]=line.split(/\s*[,\t]\s*/).map(x=>(x||"").trim());
+    if(!name||!email||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ out.push({name,email,err:"형식 확인: 이름, 과목, 이메일"}); continue; }
+    const pw=dsGenPw(); let uid="";
+    try{
+      const cred=await sauth.createUserWithEmailAndPassword(email,pw); uid=cred.user.uid;
+      await db.collection("staff").doc(uid).set({name,subj:subj||"",email,role,mustChangePw:true,createdBy:dsUid(),createdAt:dsSV()});
+      out.push({name,email,pw,ok:true,uid});
+    }catch(e){
+      const c=e&&e.code||"";
+      out.push({name,email,pw:uid?pw:"",uid,subj,role,err: c==="auth/email-already-in-use"?"이미 있는 이메일": c==="auth/invalid-email"?"이메일 형식 오류": c==="auth/weak-password"?"비밀번호 규칙 오류": uid?"직원 등록 실패(규칙 확인)":(e.message||c)});
+    }
+    try{ await sauth.signOut(); }catch(e){}
+  }
+  STF.results=out; STF.rows=null; btn.disabled=false; btn.textContent="계정 만들기"; $("stfBulk").value="";
+  dsLoadStaff();
+}
+function dsRetryStaff(uid){
+  const x=STF.results.find(r=>r.uid===uid); if(!x) return;
+  db.collection("staff").doc(uid).set({name:x.name,subj:x.subj||"",email:x.email,role:x.role||"강사",mustChangePw:true,createdBy:dsUid(),createdAt:dsSV()})
+    .then(()=>{ x.ok=true; x.err=""; STF.rows=null; dsLoadStaff(); toast("직원으로 등록했습니다"); }).catch(fbErr);
+}
+function dsSetRole(uid,role){
+  if(!role) return; const r=(STF.rows||[]).find(x=>x.uid===uid); if(!r) return;
+  if(!confirm(`${r.name||"직원"}의 역할을 '${roleLabel(role)}'(으)로 바꿀까요?`)) return renderStaff();
+  db.collection("staff").doc(uid).update({role}).then(()=>{ toast("역할을 바꿨습니다"); STF.rows=null; dsLoadStaff(); }).catch(fbErr);
+}
+function dsMergeTeachers(){
+  const list=(STF.rows||[]).filter(r=>r.role==="단과"); if(!list.length) return;
+  if(!confirm(`'단과' 계정 ${list.length}개를 모두 '강사'로 바꿀까요? 질문함은 강사 메뉴에서 그대로 씁니다.`)) return;
+  Promise.all(list.map(r=>db.collection("staff").doc(r.uid).update({role:"강사"}))).then(()=>{ toast("강사로 합쳤습니다"); STF.rows=null; dsLoadStaff(); }).catch(fbErr);
+}
+function dsCopyResults(){
+  const t=STF.results.filter(x=>x.ok).map(x=>`${x.name} 선생님\n- 주소: ${location.origin+location.pathname}\n- 로그인 이메일: ${x.email}\n- 처음 비밀번호: ${x.pw}\n- 첫 로그인 때 새 비밀번호로 바꿔 주세요.`).join("\n\n");
+  navigator.clipboard.writeText(t).then(()=>toast("복사했습니다 — 선생님별로 나눠 보내 주세요")).catch(()=>prompt("아래 내용을 복사하세요",t));
+}
+
+/* ---------- 3. 비밀번호 바꾸기 (본인) · 첫 로그인 때 강제 ---------- */
+function dsCheckPw(me){ DS_ME=me||{}; if(DS_ME.mustChangePw) dsPwDialog(true); }
+function dsPwDialog(force){
+  if($("dsPw")) return;
+  const d=document.createElement("div"); d.id="dsPw";
+  d.innerHTML=`<div class="pw-bg"></div><div class="pw-box"><div class="eyebrow">${force?"첫 로그인":"내 계정"}</div><h2 style="margin:6px 0 6px;font-size:24px">새 비밀번호를 정해 주세요</h2>
+    <p style="margin:0 0 16px;color:var(--muted);font-size:14px">${force?"원장님이 만든 처음 비밀번호는 이번 한 번만 씁니다. 본인만 아는 비밀번호로 바꿔 주세요.":"8자 이상으로 정해 주세요."}</p>
+    <div class="field"><label class="f">지금 비밀번호</label><input type="password" id="pwCur" autocomplete="current-password"></div>
+    <div class="field" style="margin-top:10px"><label class="f">새 비밀번호 (8자 이상)</label><input type="password" id="pwNew" autocomplete="new-password"></div>
+    <div class="field" style="margin-top:10px"><label class="f">새 비밀번호 확인</label><input type="password" id="pwNew2" autocomplete="new-password"></div>
+    <div id="pwMsg" style="color:var(--red);font-size:13px;font-weight:700;min-height:20px;margin-top:8px"></div>
+    <div style="display:flex;gap:8px;margin-top:6px"><button class="btn" type="button" id="pwSave">바꾸기</button>${force?"":'<button class="btn ghost" type="button" id="pwCancel">닫기</button>'}</div></div>`;
+  document.body.appendChild(d);
+  $("pwSave").onclick=()=>{
+    const cur=$("pwCur").value, n1=$("pwNew").value, n2=$("pwNew2").value, msg=$("pwMsg");
+    if(n1.length<8) return msg.textContent="새 비밀번호는 8자 이상이어야 합니다.";
+    if(n1!==n2) return msg.textContent="새 비밀번호 두 칸이 다릅니다.";
+    if(n1===cur) return msg.textContent="지금 비밀번호와 다르게 정해 주세요.";
+    const u=firebase.auth().currentUser; if(!u) return;
+    const cred=firebase.auth.EmailAuthProvider.credential(u.email,cur);
+    msg.textContent="";
+    u.reauthenticateWithCredential(cred).then(()=>u.updatePassword(n1))
+      .then(()=>db.collection("staff").doc(u.uid).update({mustChangePw:false,pwChangedAt:dsSV()}).catch(()=>{}))
+      .then(()=>{ d.remove(); toast("비밀번호를 바꿨습니다"); })
+      .catch(e=>{ msg.textContent= e&&e.code==="auth/wrong-password"||e&&e.code==="auth/invalid-credential"?"지금 비밀번호가 맞지 않습니다.":"바꾸지 못했습니다: "+(e.message||e.code); });
+  };
+  if(!force) $("pwCancel").onclick=()=>d.remove();
+}
+
+/* ---------- 4. 초기화 (dsInitV3 뒤에 한 번) ---------- */
+function dsInitV31(){
+  const wrap=document.querySelector(".main .wrap");
+  if(!$("tab-staff")){ const s=document.createElement("section"); s.id="tab-staff"; s.hidden=true; s.innerHTML='<div id="stfBox"></div>'; wrap.appendChild(s); }
+  const nav=$("nav");
+  if(nav&&!nav.querySelector('button[data-tab="staff"]')){ const b=document.createElement("button"); b.type="button"; b.dataset.tab="staff"; b.textContent="직원 계정";
+    b.onclick=()=>switchTab("staff"); b.insertAdjacentHTML("afterbegin",dsIc("users1")); b.dataset.grp="관리";
+    const last=[...nav.querySelectorAll('button[data-grp="관리"]')].pop(); last?last.after(b):nav.appendChild(b);
+    const G=DS_GROUPS_RT.find(g=>g.g==="관리"); if(G&&!G.tabs.includes("staff")) G.tabs.push("staff"); }
+  const qa=nav&&nav.querySelector('button[data-tab="qa"]');
+  if(qa){ qa.dataset.grp="소통"; const m=nav.querySelector('button[data-tab="msgs"]'); if(m) m.after(qa);
+    DS_GROUPS_RT.forEach(g=>{ g.tabs=g.tabs.filter(t=>t!=="qa"); }); const sg=DS_GROUPS_RT.find(g=>g.g==="소통"); if(sg) sg.tabs.push("qa"); }
+  const me=document.querySelector(".hdr .me")||document.querySelector(".me");
+  if(me&&!$("dsPwBtn")){ const b=document.createElement("button"); b.type="button"; b.id="dsPwBtn"; b.className="btn-logout"; b.textContent="비밀번호"; b.onclick=()=>dsPwDialog(false);
+    const lo=$("logoutBtn"); lo?lo.before(b):me.appendChild(b); }
+  $("tab-staff").addEventListener("click",e=>{
+    if(e.target.id==="stfCreate") dsCreateStaffBulk();
+    if(e.target.id==="stfCopy") dsCopyResults();
+    if(e.target.id==="stfPrint") window.print();
+    if(e.target.id==="stfClear"){ STF.results=[]; renderStaff(); }
+    if(e.target.id==="stfMerge") dsMergeTeachers();
+    const r=e.target.closest("[data-retry]"); if(r) dsRetryStaff(r.dataset.retry); });
+  $("tab-staff").addEventListener("change",e=>{ const s=e.target.closest("[data-role-of]"); if(s) dsSetRole(s.dataset.roleOf,s.value); });
+}
+
 dsInit();
 dsInitV3();
+dsInitV31();
 /* ===================================================== ③ 계획 대비 실행률 (2026-11-23)
    학생이 student.html 에서 체크한 «이행»(progress/{sid__week}.done)을 그 주 계획과 맞댄다.
    계획 = 시간표 칸(grid)의 할 일 줄 — 할 일이 없는 칸은 칸 하나가 한 줄. 시간표가 없는 예전 주는 과목×요일 표(rows).
@@ -5715,14 +5881,14 @@ ROLE_LABEL["단과"]="단과 선생님";
 DS_PAGE.qa={r:"메디컬 멘토", e:"학생 질문", t:"질문",
   d:"학생이 학생 앱에서 올린 질문입니다. 메디컬 멘토가 먼저 답하고, 과목 선생님이 볼 것은 [단과 선생님께 넘기기]로 보냅니다."};
 
-function qaIsTeacher(){ return currentRole==="단과"; }
+function qaIsTeacher(){ return currentRole==="강사"; }
 function qaKST(ms){ return new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ms)); }
 function qaAgo(ms){ if(!ms)return ""; const m=Math.round((Date.now()-ms)/60000);
   if(m<1)return "방금"; if(m<60)return m+"분 전"; const h=Math.round(m/60); if(h<24)return h+"시간 전"; const d=Math.round(h/24); return d<8?d+"일 전":qaKST(ms); }
 function qaText(t){ return esc(t||"").replace(/>/g,"&gt;").replace(/\n/g,"<br>"); }
 function qaPhotoOK(p){ return typeof p==="string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p); }
 function qaName(q){ try{ const s=(S.students||[]).find(x=>x.id===q.sid); if(s&&s.name) return s.name; }catch(e){} return q.sname||"학생"; }
-function qaWho(a){ const r=a.role==="단과"?`${a.subject||""} 선생님`:roleLabel(a.role||""); return `<b>${esc(a.name||"")}</b><span>${esc(r)} · ${qaKST(a.at)}</span>`; }
+function qaWho(a){ const r=(a.role==="단과"||a.role==="강사")?`${a.subject||""} 선생님`:roleLabel(a.role||""); return `<b>${esc(a.name||"")}</b><span>${esc(r)} · ${qaKST(a.at)}</span>`; }
 
 /* 내가 볼 질문 — 원장·실장 전부 / 메디컬 멘토는 담당 학생(담당이 하나도 없으면 전부) / 단과는 자기 과목으로 넘어온 것 */
 function qaMine(){
@@ -5746,15 +5912,10 @@ function qaSubscribe(){
     _unsub.push(db.collection("staff").where("role","==","단과").onSnapshot(snap=>{ QA.teachers=snap.docs.map(d=>Object.assign({uid:d.id},d.data())).sort((a,b)=>String(a.subject+a.name).localeCompare(String(b.subject+b.name),"ko")); qaRenderTeachers(); }, fbErr));
   }
 }
-function qaTeacherBoot(){
-  teardownSubs();
-  S={students:[],logs:{},mocks:{},consults:{},mentorlogs:{},monthlyevals:{},monthlyoverall:{},schedules:{},roadmaps:{},conductor:{},vocasum:{},usage:{},summerTerms:{},summerevals:{},summeroverall:{},alertAcks:{},progress:{},academy:{notices:[],exams:[],admInfo:[]}};
-  const sb=document.querySelector("#dsSide .search"); if(sb) sb.style.display="none";
-  document.querySelectorAll("#nav .grp-l").forEach(l=>l.style.display="none");
-  const ms=$("monthSel"); if(ms&&ms.parentElement) ms.parentElement.style.display="none";
-  DS_PAGE.qa.r="단과 선생님"; DS_PAGE.qa.e=`단과 선생님 · ${QA.mySubject||"과목 미정"}`;
+function qaTeacherBoot(){   /* v3.1: subscribeTeacher()에서 부른다 */
+  DS_PAGE.qa.r="소통"; DS_PAGE.qa.e=`강사 · ${QA.mySubject||"과목 미정"}`;
   DS_PAGE.qa.d=`메디컬 멘토가 ${QA.mySubject||""} 선생님께 넘긴 질문만 보입니다. 답을 보내면 학생 앱에 바로 뜹니다.`;
-  qaSubscribe(); switchTab("qa");
+  qaSubscribe();
 }
 
 /* ---------- 질문 목록 ---------- */
@@ -5783,7 +5944,7 @@ function qaRender(){
 function qaItemHTML(q){
   const st=q.status==="done"?`<span class="sg green">답함</span>`:q.status==="fwd"?`<span class="sg gold">${esc(q.fwdSubject||"")} 선생님께</span>`:`<span class="sg red">답 기다림</span>`;
   const old=qaWaiting(q)&&q.ts&&(Date.now()-q.ts>24*36e5);
-  const th=(q.thread||[]).map(a=>`<div class="qa-a${a.role==="단과"?" t":""}"><div class="qa-ah">${qaWho(a)}</div><div class="qa-at">${qaText(a.text)}</div></div>`).join("");
+  const th=(q.thread||[]).map(a=>`<div class="qa-a${(a.role==="단과"||a.role==="강사")?" t":""}"><div class="qa-ah">${qaWho(a)}</div><div class="qa-at">${qaText(a.text)}</div></div>`).join("");
   const note=q.status!=="open"&&q.fwdSubject&&(q.fwdNote||q.fwdBy)?`<div class="qa-note"><b>${esc(q.fwdBy||"메디컬 멘토")}</b> → ${esc(q.fwdSubject)} 선생님${q.fwdNote?" · "+qaText(q.fwdNote):""}</div>`:"";
   const def=QA_TSUBJ.includes(q.subject)?q.subject:QA_TSUBJ[0];
   const tools=[];
@@ -5817,7 +5978,7 @@ function qaUpd(id,upd,msg){
 }
 function qaAnswer(id,text){
   const q=QA.list[id]; text=(text||"").trim(); if(!q)return; if(!text) return toast("답을 적어 주세요");
-  const a={by:currentUser.uid, role:currentRole, name:QA.myName||"", text, at:Date.now()}; if(qaIsTeacher()) a.subject=QA.mySubject;
+  const a={by:currentUser.uid, role:qaIsTeacher()?"단과":currentRole, name:QA.myName||"", text, at:Date.now()}; if(qaIsTeacher()) a.subject=QA.mySubject;
   const el=document.querySelector(`.qa-item[data-q="${CSS.escape(id)}"] .qa-in`); if(el) el.value="";
   qaUpd(id,{thread:(q.thread||[]).concat([a]), status:"done", seen:false, updatedAt:Date.now()},"답을 보냈습니다 — 학생 앱에 바로 뜹니다");
 }
