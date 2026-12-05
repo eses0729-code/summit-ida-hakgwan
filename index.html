@@ -2236,7 +2236,7 @@ function renderLinkReqs(){
       <div class="lr-info">
         <div class="lr-nm">${esc(nm)||"(이름 없음)"} <span class="tag">${esc(r.grade||"")}</span></div>
         <div class="lr-em">${esc(r.email||"")}${r.displayName?` · 구글: ${esc(r.displayName)}`:""}</div>
-        <div class="lr-ts">${(r.ts||"").slice(0,16).replace("T"," ")}</div>
+        <div class="lr-ts">${esc(String(r.ts||"").slice(0,16).replace("T"," "))}</div>
       </div>
       <div class="lr-act">
         ${cand.length?`<select data-sel="${esc(uid)}">${auto?"":`<option value="">— 학생 선택 —</option>`}${opts}</select>
