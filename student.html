@@ -1283,6 +1283,19 @@ function renderVoca(){
 function setVocaGo(url){
   const a=$("vcGo"); if(!a)return;
   const hint=$("vcGoHint");
+  /* ★ 2026-12-05 «한 번 로그인» 2단계 — 학생 정보에 보카 접속 코드가 적혀 있으면 표를 받아 PIN 없이 연다.
+     못 받으면 그냥 보카 첫 화면(접속 코드·PIN)으로 연다. */
+  const sso=!!(ME&&ME.vocaId);
+  if(hint) hint.textContent= sso? "써밋 보카가 새 창에서 열립니다 · 다시 로그인하지 않아도 됩니다" : "써밋 보카가 새 창에서 열립니다 · 접속코드와 PIN으로 로그인하세요";
+  a.onclick= sso? async(e)=>{
+    e.preventDefault(); let w=null; try{ w=window.open("","_blank"); }catch(_){ w=null; }
+    const go=(u)=>{ if(w) w.location.href=u; else location.href=u; };
+    try{
+      const x=await ipsiCall("ssoToVoca",{idToken:await auth.currentUser.getIdToken()});
+      if(x.ok&&x.code) go(`${url}#sso=${encodeURIComponent(x.code)}`);
+      else { toast(x.까닭||"접속 코드와 PIN으로 로그인해 주세요"); go(url); }
+    }catch(_){ toast("접속 코드와 PIN으로 로그인해 주세요"); go(url); }
+  } : null;
   if(url){ a.href=url; a.style.display="block"; if(hint)hint.style.display="block"; }
   else { a.style.display="none"; if(hint)hint.style.display="none"; }
 }
