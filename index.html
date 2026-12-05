@@ -1735,6 +1735,7 @@ body.role-teacher .hdr .search{display:none}
         <div class="field"><label class="f">담당 메디컬 멘토</label><select id="stMentor"><option value="">— 지정 안 함 —</option></select></div>
         <div class="field"><label class="f">목표 대학/학과 (선택)</label><input type="text" id="stTarget" placeholder="예) 강원대 컴퓨터공학"></div>
         <div class="field"><label class="f">학부모 연락처 (선택)</label><input type="text" id="stPhone" placeholder="010-1234-5678" inputmode="tel"></div>
+        <div class="field" style="grid-column:1/-1"><label class="f">써밋 입시앱 아이디 (선택) <span class="tag">한 번 로그인</span></label><input type="text" id="stIpsi" placeholder="예) summit-ab3cd" autocomplete="off" autocapitalize="off" spellcheck="false"><div class="hint" style="margin-top:4px">입시앱에서 발급한 학생 아이디를 적으면, 학생이 <b>입시앱 아이디·PIN 한 번</b>으로 학습관 앱까지 들어옵니다(연결 요청·승인 없이). 멘토의 «써밋 앱 공부 기록»도 이 아이디로 잇습니다.</div></div>
         <div class="field" style="grid-column:1/-1"><label class="f">학생 로그인 UID (선택) <span class="tag">학생 화면 연결</span></label><input type="text" id="stUid" placeholder="Firebase 인증에서 만든 학생 계정의 UID를 붙여넣기"><div class="hint" style="margin-top:4px">입력하면 그 학생이 학생 화면(student.html)에서 <b>본인 기록만</b> 볼 수 있습니다. 비우면 학생 로그인 불가.</div></div>
         <div class="field row-end" style="gap:9px"><button class="btn" id="addStudent" type="button">학생 추가</button><button class="btn ghost" id="cancelEdit" type="button" style="display:none">취소</button></div>
       </div>
@@ -2170,11 +2171,15 @@ $("monthSel").onchange=()=>{ renderSilRecent(); renderMtRecent(); renderAnalysis
 
 /* ===================================================== STUDENTS */
 let editingStudent=null;
-function resetStudentForm(){ editingStudent=null; ["stName","stSchool","stGoal","stTarget","stPhone","stUid"].forEach(i=>$(i).value=""); if($("stMentor"))$("stMentor").value=""; $("stGrade").value="고1"; $("stFormTitle").textContent="학생 등록"; $("addStudent").textContent="학생 추가"; $("cancelEdit").style.display="none"; }
+function resetStudentForm(){ editingStudent=null; ["stName","stSchool","stGoal","stTarget","stPhone","stUid","stIpsi"].forEach(i=>$(i).value=""); if($("stMentor"))$("stMentor").value=""; $("stGrade").value="고1"; $("stFormTitle").textContent="학생 등록"; $("addStudent").textContent="학생 추가"; $("cancelEdit").style.display="none"; }
 $("addStudent").onclick=()=>{
   const name=$("stName").value.trim(); if(!name)return alert("이름을 입력하세요.");
   const suid=$("stUid").value.trim();
-  const data={name,school:$("stSchool").value.trim(),grade:$("stGrade").value,goalDailyMin:Number($("stGoal").value)||0,target:$("stTarget").value.trim(),phone:$("stPhone").value.trim(),uid:suid,...dsMentorFields()};
+  /* ★ 2026-12-05 «한 번 로그인» — 입시앱 아이디가 두 학생에 적히면 서버가 어느 쪽도 잇지 않는다. 여기서 먼저 막는다. */
+  const ipsi=$("stIpsi").value.trim().toLowerCase();
+  if(ipsi.startsWith("parent-")) return alert("학부모 아이디입니다. 학생의 입시앱 아이디를 적어 주세요.");
+  if(ipsi&&S.students.some(x=>x.id!==editingStudent&&x.status!=="퇴원"&&String(x.ipsiId||"").toLowerCase()===ipsi)) return alert("이 입시앱 아이디가 이미 다른 학생에게 적혀 있습니다.");
+  const data={name,school:$("stSchool").value.trim(),grade:$("stGrade").value,goalDailyMin:Number($("stGoal").value)||0,target:$("stTarget").value.trim(),phone:$("stPhone").value.trim(),uid:suid,ipsiId:ipsi,...dsMentorFields()};
   let sid;
   if(editingStudent){ sid=editingStudent; const s=S.students.find(x=>x.id===editingStudent); if(s)Object.assign(s,data); toast("학생 정보가 수정되었습니다"); }
   else { sid=uid(); S.students.push({id:sid,...data}); toast("학생이 추가되었습니다"); }
@@ -2190,7 +2195,7 @@ $("bulkAdd").onclick=()=>{
 };
 $("stSearch").oninput=()=>renderStudents();
 function loadStudentForm(id){ const s=S.students.find(x=>x.id===id); if(!s)return; editingStudent=id;
-  $("stName").value=s.name;$("stSchool").value=s.school||"";$("stGrade").value=s.grade;$("stGoal").value=s.goalDailyMin||"";$("stTarget").value=s.target||"";$("stPhone").value=s.phone||"";$("stUid").value=s.uid||"";dsFillMentorSel();if($("stMentor"))$("stMentor").value=s.mentorUid||"";
+  $("stName").value=s.name;$("stSchool").value=s.school||"";$("stGrade").value=s.grade;$("stGoal").value=s.goalDailyMin||"";$("stTarget").value=s.target||"";$("stPhone").value=s.phone||"";$("stUid").value=s.uid||"";$("stIpsi").value=s.ipsiId||"";dsFillMentorSel();if($("stMentor"))$("stMentor").value=s.mentorUid||"";
   $("stFormTitle").textContent="학생 수정 — "+s.name; $("addStudent").textContent="수정 저장"; $("cancelEdit").style.display="inline-block";
   window.scrollTo({top:0,behavior:"smooth"});
 }
@@ -2368,6 +2373,7 @@ function purgeStudent(id){
     });
     // 학생 로그인 연결 해제
     if(s.uid) db.collection("studentLinks").doc(s.uid).delete().catch(()=>{});
+    db.collection("studentLinks").doc("sso_"+id).delete().catch(()=>{});   // 입시앱으로 들어온 계정의 연결(2026-12-05)
   }
   if(editingStudent===id)resetStudentForm();
   save(); fillStudentSelects(); renderStudents(); renderArchive(); renderSilRecent(); renderMtRecent();
@@ -2695,7 +2701,7 @@ $("mlPrev").onclick=()=>{ const d=new Date(mlMonday($("mtDate").value)+"T00:00")
 $("mlNext").onclick=()=>{ const d=new Date(mlMonday($("mtDate").value)+"T00:00"); d.setDate(d.getDate()+7); $("mtDate").value=mlYmd(d); renderMentorLog(); };
 $("mtStudent").onchange=renderMentorLog;
 /* ── 써밋 앱 공부 기록 (2026-11-25 원장 결정 — 공부 타이머는 써밋 입시앱으로 모으고, 멘토는 여기서 본다) ──
-   ★ 써밋 앱 서버 함수(getIpsiStudyForHakgwan)를 학습관 로그인 그대로 부른다. 학생은 «같은 이메일»로만 잇고,
+   ★ 써밋 앱 서버 함수(getIpsiStudyForHakgwan)를 학습관 로그인 그대로 부른다. 학생은 학생 정보의 «입시앱 아이디»로 잇고(2026-12-05 · 없으면 옛 길 «같은 이메일»),
      못 이으면 서버가 까닭을 돌려준다 — 그대로 적는다. 누를 때만 부른다(학생·주차를 바꿀 때마다 부르지 않는다). */
 const IPSI_FN="https://asia-northeast3-summit-studio-4042d.cloudfunctions.net/getIpsiStudyForHakgwan";
 function mlIpsiReset(){ const b=$("mlIpsiBody"); if(b) b.textContent="학생과 주차를 고른 뒤 불러오세요."; }

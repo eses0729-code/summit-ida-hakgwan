@@ -147,6 +147,8 @@ td.s{font-weight:700;color:var(--ink);background:#faf9f6;white-space:nowrap}
 .gate .err{color:var(--alert);font-size:12.5px;margin-top:9px;display:none}
 .gbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;background:#fff;border:1px solid #dadce0;border-radius:9px;padding:11px;font-size:14px;font-weight:700;color:#3c4043}
 .gbtn:hover{background:#f8f9fa;box-shadow:0 1px 3px rgba(60,64,67,.15)}
+.ipsi-in{display:block;width:100%;text-align:center;text-decoration:none;padding:12px 15px;font-size:14px}
+.hint-in{font-size:12px;color:var(--muted);text-align:center;margin-top:7px}
 .gor{display:flex;align-items:center;gap:10px;margin:16px 0 12px;color:var(--muted);font-size:11.5px}
 .gor::before,.gor::after{content:"";flex:1;height:1px;background:var(--line)}
 .lk-who{background:#f6f5f1;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:12.5px;color:var(--ink-2);margin-bottom:14px;word-break:break-all}
@@ -273,6 +275,9 @@ td.s{font-weight:700;color:var(--ink);background:#faf9f6;white-space:nowrap}
     <div class="sym">S</div>
     <h2>학생 로그인</h2>
     <p>써밋대치IDA 학습관 · 개인 학습 화면</p>
+    <a class="btn ipsi-in" id="gIpsi" href="https://summit-studio-b2c.web.app/sso?to=hakgwan">써밋 입시앱 아이디로 들어가기</a>
+    <div class="hint-in">입시앱 아이디·PIN 한 번이면 두 앱을 오갑니다.</div>
+    <div class="gor"><span>또는</span></div>
     <button class="gbtn" id="gGoogle" type="button">
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45.1 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2 5-4.4 6.6v5.5h7.1c4.1-3.8 6.6-9.4 6.6-16.1z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2v-5.7H4.5C3 17.1 2.1 20.4 2.1 24s.9 6.9 2.4 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.3 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14.1l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>
       <span>Google 계정으로 로그인</span>
@@ -297,8 +302,14 @@ td.s{font-weight:700;color:var(--ink);background:#faf9f6;white-space:nowrap}
       <div style="font-size:13.5px;font-weight:700;color:var(--ink);margin-top:10px">선생님 승인을 기다리는 중입니다</div>
       <div style="font-size:12px;color:var(--muted);margin-top:4px">승인되면 이 화면이 자동으로 넘어갑니다.<br>이 창을 닫아도 됩니다.</div>
     </div>
+    <div class="hint-in" style="margin-top:12px">써밋 입시앱 아이디가 있으면 승인을 기다리지 않아도 됩니다 → <a href="https://summit-studio-b2c.web.app/sso?to=hakgwan">입시앱 아이디로 들어가기</a></div>
     <button class="btn ghost sm" id="lkOut" style="width:100%;margin-top:12px">다른 계정으로 로그인</button>
     <div class="err" id="lkErr"></div>
+  </div>
+
+  <div class="box" id="ssoBox" style="display:none;text-align:center">
+    <div class="lk-dot"></div>
+    <div style="font-size:14px;font-weight:700;color:var(--ink);margin-top:12px">써밋 입시앱에서 넘어오는 중…</div>
   </div>
 
   <div class="box" id="wdBox" style="display:none;text-align:center">
@@ -317,6 +328,7 @@ td.s{font-weight:700;color:var(--ink);background:#faf9f6;white-space:nowrap}
     </div>
     <div class="ctx">
       <span class="who" id="who">—</span>
+      <button id="toIpsi" type="button" title="써밋 입시앱(공부 시간·입시)을 새 탭에서 엽니다 — 다시 로그인하지 않아도 됩니다">입시앱 ↗</button>
       <button id="logout">로그아웃</button>
     </div>
   </div>
@@ -520,6 +532,38 @@ function fbErr(e){
 firebase.initializeApp(CFG); auth=firebase.auth(); db=firebase.firestore();
 let _linkUnsub=null;
 
+/* ── 써밋 입시앱과 한 번 로그인으로 오가기 (2026-12-05 원장 결정 «역할 나누기 + 한 번 로그인») ──
+   ★ 짝은 학생 정보의 «입시앱 아이디»(원장·실장이 적는다). 함수는 입시앱 쪽에 있다(이 프로젝트는 Spark).
+   ★ 주소에는 60초짜리 한 번 쓰는 표만 # 뒤에 실린다. 받자마자 주소에서 지운다. */
+const IPSI_APP="https://summit-studio-b2c.web.app";
+const IPSI_FN_BASE="https://asia-northeast3-summit-studio-4042d.cloudfunctions.net/";
+async function ipsiCall(name,data){
+  const r=await fetch(IPSI_FN_BASE+name,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({data})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||j.error) throw new Error((j.error&&j.error.message)||("응답 "+r.status));
+  return j.result||{};
+}
+let _ssoBusy=false;
+(function(){
+  const m=location.hash.match(/^#sso=([A-Za-z0-9_%-]+)/); if(!m) return;
+  _ssoBusy=true; history.replaceState(null,"",location.pathname+location.search); showGate("sso");
+  ipsiCall("ssoRedeem",{code:decodeURIComponent(m[1])})
+    .then(x=>{ if(!x.ok||!x.token) throw new Error(x.까닭||"넘어오지 못했습니다"); return auth.signInWithCustomToken(x.token); })
+    .then(()=>{ _ssoBusy=false; })
+    .catch(e=>{ _ssoBusy=false; showGate("login"); $("gErr").textContent=e.message; $("gErr").style.display="block"; });
+})();
+$("toIpsi").onclick=async()=>{
+  const btn=$("toIpsi"); let w=null; try{ w=window.open("","_blank"); }catch(e){ w=null; }
+  const go=(u)=>{ if(w) w.location.href=u; else location.href=u; };
+  btn.disabled=true;
+  try{
+    const x=await ipsiCall("ssoToIpsi",{idToken:await auth.currentUser.getIdToken()});
+    if(x.ok&&x.code) go(`${IPSI_APP}/sso#code=${encodeURIComponent(x.code)}&next=/home/week`);
+    else { toast(x.까닭||"입시앱 로그인은 따로 해 주세요"); go(IPSI_APP); }
+  }catch(e){ toast("입시앱 로그인은 따로 해 주세요"); go(IPSI_APP); }
+  finally{ btn.disabled=false; }
+};
+
 $("gGoogle").onclick=async()=>{
   $("gErr").style.display="none";
   const p=new firebase.auth.GoogleAuthProvider();
@@ -571,6 +615,7 @@ function showGate(which){
   $("gBox").style.display = which==="login"?"block":"none";
   $("linkBox").style.display = which==="link"?"block":"none";
   $("wdBox").style.display = which==="withdrawn"?"block":"none";
+  $("ssoBox").style.display = which==="sso"?"block":"none";
 }
 
 let _studentUnsub=null, _subscribed=false;
@@ -578,7 +623,7 @@ auth.onAuthStateChanged(async(user)=>{
   if(_linkUnsub){ _linkUnsub(); _linkUnsub=null; }
   if(_studentUnsub){ _studentUnsub(); _studentUnsub=null; }
   _subscribed=false;
-  if(!user){ showGate("login"); $("gBtn").disabled=false; SID=null; return; }
+  if(!user){ if(_ssoBusy){ SID=null; return; } showGate("login"); $("gBtn").disabled=false; SID=null; return; }
   // 승인 여부를 실시간 감시 — 선생님이 연결하면 즉시 입장
   _linkUnsub=db.collection("studentLinks").doc(user.uid).onSnapshot(async(d)=>{
     if(!d.exists){ await showLinkScreen(user); return; }
