@@ -1927,7 +1927,7 @@ function fbInit(){
     try{
       const sdoc=await db.collection("staff").doc(user.uid).get();
       if(!sdoc.exists){ if(qaIsGoogle(user)){ qaShowReq(user); return; } authError("등록되지 않은 계정입니다. 관리자(원장)에게 문의하세요."); await auth.signOut(); return; }
-      currentRole=dsNormRole(sdoc.data().role||"멘토"); const nm=sdoc.data().name||user.email;
+      currentRole=dsNormRole(sdoc.data().role||"멘토"); DS_ME=sdoc.data()||{}; const nm=sdoc.data().name||user.email;
       $("roleSel").value=currentRole; $("roleBadge").textContent=roleLabel(currentRole)+" · "+nm;
       QA.myName=nm; QA.mySubject=sdoc.data().subject||sdoc.data().subj||"";
       if(currentRole==="강사"&&QA.mySubject) $("roleBadge").textContent=`${QA.mySubject} 선생님 · ${nm}`;
@@ -1944,7 +1944,7 @@ function authError(m){ const x=$("authMsg"); if(x){ x.textContent=m; x.style.dis
 function teardownSubs(){ _unsub.forEach(u=>{try{u();}catch(e){}}); _unsub=[]; }
 
 function applyRole(){
-  const allowed = currentRole==="멘토" ? ["mine","mentor","sched","qa","lesson","msgs"] : currentRole==="강사" ? ["thome","lesson","tcons","msgs","qa"] : TABS.filter(t=>!["mine","thome"].includes(t)&&(t!=="staff"||currentRole==="원장"));
+  const allowed = currentRole==="멘토" ? ["mine","mentor","sched","qa","lesson","msgs"] : currentRole==="강사" ? ["thome","lesson","tcons","msgs","qa"] : TABS.filter(t=>!["mine","thome"].includes(t)&&(t!=="staff"||currentRole==="원장")&&(t!=="pay"||dsCanPay()));
   document.querySelectorAll("nav.tabs button").forEach(b=>{ b.style.display=allowed.includes(b.dataset.tab)?"":"none"; });
   document.querySelectorAll("nav.tabs .divider").forEach(d=>{ d.style.display=(currentRole==="멘토"||currentRole==="강사")?"none":""; });
   dsAfterRole();
@@ -2147,7 +2147,7 @@ function fillStudentSelects(){
 }
 
 /* ---------- tabs / role ---------- */
-const TABS=["today","mine","thome","classes","lesson","tcons","msgs","staff","siljang","checkin","grid","sms","notice","mentor","sched","qa","tower","wonjang","analysis","mock","summer","report","students","archive","data"];
+const TABS=["today","mine","thome","classes","lesson","tcons","msgs","staff","pay","siljang","checkin","grid","sms","notice","mentor","sched","qa","tower","wonjang","analysis","mock","summer","report","students","archive","data"];
 function switchTab(name){
   document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
   TABS.forEach(t=>$("tab-"+t).hidden=(t!==name));
@@ -4865,6 +4865,7 @@ function dsAfterSwitch(name){                           /* v2 대체 */
   if(name==="tcons") renderTcons();
   if(name==="msgs") renderMsgs();
   if(name==="staff") renderStaff();
+  if(name==="pay") renderPay();
   window.scrollTo(0,0);
 }
 function dsLanding(){ switchTab(currentRole==="멘토"?"mine": currentRole==="강사"?"thome":"today"); }  /* v2 대체 */
@@ -5394,6 +5395,205 @@ function dsInitV31(){
     if(e.target.id==="stfMerge") dsMergeTeachers();
     const r=e.target.closest("[data-retry]"); if(r) dsRetryStaff(r.dataset.retry); });
   $("tab-staff").addEventListener("change",e=>{ const s=e.target.closest("[data-role-of]"); if(s) dsSetRole(s.dataset.roleOf,s.value); });
+}
+
+/* =====================================================================
+   SUMMIT v3.3 — 수납 (통통통 수납 엑셀 가져오기 · 월별 대조 · 미납 · 현금영수증 · 강사별 기준 금액)
+   v3.1 스크립트 바로 뒤에 붙입니다. 원장, 그리고 staff 문서에 payAdmin:true 가 있는 총괄실장만 봅니다.
+   개인정보 최소화: 연락처는 끝 4자리만 저장합니다.
+   ===================================================================== */
+(function(){
+  const a=DS_GROUPS.find(g=>g.g==="관리"); if(a&&!a.tabs.includes("pay")) a.tabs.splice(0,0,"pay");
+  DS_I.won='<path d="M3 6l3.5 12L10 8l2 0 3.5 10L19 6"/><path d="M2 11h20M2 14h20"/>';
+  DS_TAB_ICON.pay="won";
+  DS_PAGE.pay={r:"관리",e:"원장 · 총괄실장",t:"수납",d:"통통통 수납 엑셀을 올리면 반별 대조, 미납, 현금영수증 확인, 강사별 기준 금액이 바로 계산됩니다. 금액은 수강월 기준이고 환불은 빼서 계산합니다."};
+})();
+const dsCanPay=()=>currentRole==="원장"||(currentRole==="실장"&&DS_ME&&DS_ME.payAdmin===true);
+let PAY={month:"",rows:null,preview:null,file:"",unsub:null,imports:[]};
+const dsWon=n=>(Number(n)||0).toLocaleString("ko-KR");
+const dsNum=v=>{ const s=String(v==null?"":v).replace(/[^0-9.\-]/g,""); const n=parseFloat(s); return isFinite(n)?Math.round(n):0; };
+function dsYm(v){ const s=String(v||""); let m=s.match(/(20\d{2})\s*[.\-\/년]\s*(\d{1,2})/); return m?`${m[1]}-${String(m[2]).padStart(2,"0")}`:""; }
+function dsYmd(v){ const m=String(v||"").match(/(20\d{2})\s*[.\-\/]\s*(\d{1,2})\s*[.\-\/]\s*(\d{1,2})/); return m?`${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`:""; }
+function dsMonthNow(){ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`; }
+
+/* ---------- 1. 엑셀 읽기 ---------- */
+const PAY_COLS={no:["연번","번호"],cat:["분류"],cls:["반","반명","강좌"],name:["성명","이름","학생"],phone:["연락처","전화","휴대폰"],
+  cash:["현금"],card:["카드"],bank:["은행","계좌","이체"],kakao:["카카오","카톡","카카오페이"],status:["구분","상태"],month:["수강월"],paidAt:["수납일자","수납일","결제일"],note:["비고"]};
+function dsParsePay(rows,fileName){
+  const norm=v=>String(v==null?"":v).replace(/\s+/g,"");
+  let hi=rows.findIndex(r=>r.some(c=>norm(c)==="성명"||norm(c)==="이름")&&r.some(c=>["반","구분","반명"].includes(norm(c))));
+  if(hi<0) throw new Error("머리줄(성명·반·구분)을 찾지 못했습니다. 통통통 '수강생대상' 수납 엑셀인지 확인해 주세요.");
+  const H=rows[hi].map(norm), col={};
+  Object.entries(PAY_COLS).forEach(([k,names])=>{ const i=H.findIndex(h=>names.includes(h)); if(i>=0) col[k]=i; });
+  if(col.name==null||col.cls==null) throw new Error("'반'과 '성명' 칸이 꼭 있어야 합니다.");
+  const titleYm=rows.slice(0,hi).map(r=>r.map(dsYm).find(Boolean)).find(Boolean)||dsYm(fileName);
+  const g=(r,k)=>col[k]==null?"":String(r[col[k]]==null?"":r[col[k]]).trim();
+  const out=[], skipped=[];
+  rows.slice(hi+1).forEach((r,ix)=>{
+    const line=r.map(norm).join(" ");
+    const name=g(r,"name");
+    if(!name||/반계|합계|총계|소계/.test(line)){ if(r.some(c=>norm(c))) skipped.push(ix); return; }
+    const cat=g(r,"cat"), parts=cat.split(">").map(s=>s.trim());
+    const cash=dsNum(g(r,"cash")),card=dsNum(g(r,"card")),bank=dsNum(g(r,"bank")),kakao=dsNum(g(r,"kakao"));
+    const st=g(r,"status").replace(/\s/g,"");
+    const amount=cash+card+bank+kakao;
+    const status=st.includes("환불")||amount<0?"환불":(st.includes("완납")?"완납":"미납");
+    const note=g(r,"note").replace(/\s+/g," ");
+    out.push({cls:g(r,"cls"),subj:parts[0]||"",teacher:parts.length>1?parts.slice(1).join(">"):"",name,
+      phone4:g(r,"phone").replace(/[^0-9]/g,"").slice(-4),cash,card,bank,kakao,amount,status,
+      month:dsYm(g(r,"month"))||titleYm,paidAt:dsYmd(g(r,"paidAt")),note,left:/퇴원/.test(note)});
+  });
+  if(!out.length) throw new Error("학생 줄을 하나도 찾지 못했습니다.");
+  const cnt={}; out.forEach(x=>{ if(x.month) cnt[x.month]=(cnt[x.month]||0)+1; });
+  const month=titleYm||Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]?.[0]||dsMonthNow();   // 제목(2026년 11월)을 먼저 믿음: 2026.10이 숫자 2026.1로 바뀌는 경우 대비
+  out.forEach(x=>{ x.month=month; });
+  const studs=S.students||[];
+  out.forEach(x=>{ const c=studs.filter(s=>s.name===x.name); const p=c.filter(s=>String(s.phone||"").replace(/[^0-9]/g,"").slice(-4)===x.phone4);
+    x.sid=(p.length===1?p[0]:(c.length===1?c[0]:null))?.id||null; });
+  return {month,rows:out,skipped:skipped.length,cols:Object.keys(col)};
+}
+function dsReadPayFile(file){
+  if(typeof XLSX==="undefined") return toast("엑셀 읽기 도구를 불러오지 못했습니다. 새로고침 후 다시 해 주세요.");
+  const fr=new FileReader();
+  fr.onload=ev=>{ try{
+      const wb=XLSX.read(new Uint8Array(ev.target.result),{type:"array"});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,defval:""});
+      PAY.preview=dsParsePay(rows,file.name); PAY.file=file.name; renderPay();
+    }catch(e){ PAY.preview={error:e.message||String(e)}; renderPay(); } };
+  fr.readAsArrayBuffer(file);
+}
+
+/* ---------- 2. 계산 ---------- */
+function dsPayCalc(rows){
+  const R={n:0,paid:0,unpaid:0,refundN:0,refund:0,net:0,m:{cash:0,card:0,bank:0,kakao:0},cls:{},tch:{},unpaidList:[],receipt:[],unmatched:[]};
+  const seen=new Set();
+  rows.forEach(x=>{
+    const key=x.cls+"|"+x.name+"|"+x.phone4;
+    if(x.status!=="환불"&&!seen.has(key)){ seen.add(key); R.n++; }
+    if(x.status==="완납") R.paid++;
+    if(x.status==="미납"){ R.unpaid++; R.unpaidList.push(x); }
+    if(x.status==="환불"){ R.refundN++; R.refund+=x.amount; }
+    R.net+=x.amount; ["cash","card","bank","kakao"].forEach(k=>R.m[k]+=x[k]);
+    const c=R.cls[x.cls]||(R.cls[x.cls]={cls:x.cls,subj:x.subj,teacher:x.teacher,n:new Set(),cash:0,card:0,bank:0,kakao:0,net:0,unpaid:0});
+    if(x.status!=="환불") c.n.add(x.name+"|"+x.phone4); ["cash","card","bank","kakao"].forEach(k=>c[k]+=x[k]); c.net+=x.amount; if(x.status==="미납") c.unpaid++;
+    const tk=x.teacher||"(강사 없음)"; const t=R.tch[tk]||(R.tch[tk]={teacher:tk,cls:new Set(),paidN:0,net:0,refund:0});
+    t.cls.add(x.cls); if(x.status==="완납") t.paidN++; t.net+=x.amount; if(x.status==="환불") t.refund+=x.amount;
+    if(x.status==="완납"&&(x.cash+x.bank)>=100000) R.receipt.push(x);
+    if(!x.sid) R.unmatched.push(x);
+  });
+  return R;
+}
+
+/* ---------- 3. 저장 (한 달치를 통째로 바꿈) ---------- */
+async function dsSavePay(){
+  const P=PAY.preview; if(!P||!P.rows) return;
+  const M=P.month;
+  if(!/^\d{4}-\d{2}$/.test(M)) return toast("수강월을 알 수 없습니다");
+  const old=await db.collection("payments").where("month","==",M).get().catch(e=>{ fbErr(e); return null; }); if(!old) return;
+  if(old.size&&!confirm(`${M.replace("-","년 ")}월 수납 기록 ${old.size}줄이 이미 있습니다. 새 파일로 바꿀까요? (현금영수증 확인 표시는 같은 학생·반이면 유지됩니다)`)) return;
+  const keep={}; old.docs.forEach(d=>{ const x=d.data(); if(x.receiptOk) keep[x.cls+"|"+x.name+"|"+x.phone4+"|"+x.amount]=true; });
+  const imp=db.collection("payImports").doc(); const R=dsPayCalc(P.rows);
+  const ops=[]; old.docs.forEach(d=>ops.push(b=>b.delete(d.ref)));
+  P.rows.forEach((x,i)=>{ const ref=db.collection("payments").doc(`${M}__${imp.id}__${String(i).padStart(4,"0")}`);
+    ops.push(b=>b.set(ref,{...x,month:M,src:"tongtong",importId:imp.id,receiptOk:!!keep[x.cls+"|"+x.name+"|"+x.phone4+"|"+x.amount],at:dsSV()})); });
+  ops.push(b=>b.set(imp,{month:M,fileName:PAY.file||"",count:P.rows.length,paid:R.paid,unpaid:R.unpaid,refund:R.refund,net:R.net,byMethod:R.m,by:dsUid(),byName:dsMyName(),at:dsSV()}));
+  try{ for(let i=0;i<ops.length;i+=400){ const b=db.batch(); ops.slice(i,i+400).forEach(f=>f(b)); await b.commit(); }
+    toast(`${M.replace("-","년 ")}월 수납 ${P.rows.length}줄을 저장했습니다`); PAY.preview=null; PAY.month=M; dsPaySub(); }
+  catch(e){ fbErr(e); }
+}
+function dsPaySub(){
+  if(PAY.unsub){ PAY.unsub(); PAY.unsub=null; }
+  if(!PAY.month) PAY.month=dsMonthNow();
+  PAY.rows=null;
+  PAY.unsub=db.collection("payments").where("month","==",PAY.month).onSnapshot(s=>{ PAY.rows=s.docs.map(d=>({id:d.id,...d.data()})); renderPay(); },e=>{ fbErr(e); PAY.rows=[]; renderPay(); });
+  db.collection("payImports").orderBy("at","desc").limit(12).get().then(s=>{ PAY.imports=s.docs.map(d=>d.data()); renderPay(); }).catch(()=>{});
+  renderPay();
+}
+
+/* ---------- 4. 화면 ---------- */
+function dsPayBody(rows,isPreview){
+  const R=dsPayCalc(rows);
+  const mt=[["cash","현금"],["card","카드"],["bank","은행"],["kakao","카카오"]];
+  const tot=Math.max(1,mt.reduce((a,[k])=>a+Math.max(0,R.m[k]),0));
+  const kpi=`<div class="kpis">
+    <div class="kpi dark"><div class="k">순수납 (환불 뺀 금액)</div><div class="v num">${dsWon(R.net)}<small>원</small></div><div class="d">환불 ${R.refundN}건 ${dsWon(R.refund)}원 포함</div></div>
+    <div class="kpi"><div class="k">수강 인원</div><div class="v num">${R.n}<small>명·반</small></div><div class="d">한 학생이 두 반이면 2로 셉니다</div></div>
+    <div class="kpi"><div class="k">완납</div><div class="v num">${R.paid}</div><div class="bar"><i style="width:${Math.round(R.paid/Math.max(1,R.n)*100)}%"></i></div></div>
+    <div class="kpi"><div class="k">미납</div><div class="v num" style="color:${R.unpaid?"var(--red)":"var(--ink)"}">${R.unpaid}</div><div class="d">'구분' 칸이 비어 있는 줄</div></div></div>`;
+  const methods=`<div class="card"><div class="card-h"><h2>결제 수단</h2><span class="m">카카오 = 통통통 카톡 결제</span></div>
+    ${mt.map(([k,l])=>`<div style="display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0">
+      <b style="font-size:14px">${l}</b><div style="height:10px;background:var(--line-2);border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:${Math.max(0,R.m[k])/tot*100}%;background:${k==="kakao"?"var(--gold-accent)":"var(--ink)"}"></i></div>
+      <span class="num" style="white-space:nowrap">${dsWon(R.m[k])}원</span></div>`).join("")}</div>`;
+  const cls=Object.values(R.cls).sort((a,b)=>(a.subj+a.cls).localeCompare(b.subj+b.cls,"ko"));
+  const clsT=`<div class="card"><div class="card-h"><h2>반별 대조</h2><span class="m">통통통의 '반 계' 줄과 비교해 보세요</span></div><div style="overflow-x:auto">
+    <table><tr><th>반</th><th>강사</th><th class="num">인원</th><th class="num">현금</th><th class="num">카드</th><th class="num">은행</th><th class="num">카카오</th><th class="num">합계</th><th class="num">미납</th></tr>
+    ${cls.map(c=>`<tr><td><b>${esc(c.cls)}</b><div style="font-size:12px;color:var(--muted)">${esc(c.subj)}</div></td><td>${esc(c.teacher||"–")}</td><td class="num">${c.n.size}</td>
+      ${["cash","card","bank","kakao"].map(k=>`<td class="num">${c[k]?dsWon(c[k]):"–"}</td>`).join("")}<td class="num"><b>${dsWon(c.net)}</b></td><td class="num">${c.unpaid?`<span class="sg red">${c.unpaid}</span>`:"–"}</td></tr>`).join("")}
+    <tr><td><b>전체</b></td><td></td><td class="num"><b>${R.n}</b></td>${["cash","card","bank","kakao"].map(k=>`<td class="num"><b>${dsWon(R.m[k])}</b></td>`).join("")}<td class="num"><b>${dsWon(R.net)}</b></td><td class="num"><b>${R.unpaid||"–"}</b></td></tr></table></div></div>`;
+  const tch=Object.values(R.tch).sort((a,b)=>b.net-a.net);
+  const tchT=`<div class="card"><div class="card-h"><h2>강사별 기준 금액</h2><span class="m">급여 계산의 바탕 · 수강월 기준, 환불 차감</span></div>
+    <table><tr><th>강사</th><th class="num">반</th><th class="num">완납</th><th class="num">기준 금액</th></tr>
+    ${tch.map(t=>`<tr><td><b>${esc(t.teacher)}</b></td><td class="num">${t.cls.size}</td><td class="num">${t.paidN}</td><td class="num"><b>${dsWon(t.net)}</b>${t.refund?`<div style="font-size:12px;color:var(--muted)">환불 ${dsWon(t.refund)}</div>`:""}</td></tr>`).join("")}</table>
+    <div class="hint" style="margin-top:10px">급여 기능이 열리면 이 금액에 직급 비율을 곱해 자동 계산합니다. 교재비 등 급여에서 뺄 항목이 있으면 원장님께 알려 주세요.</div></div>`;
+  const un=`<div class="card"><div class="card-h"><h2>미납</h2><span class="m">${R.unpaidList.length}명</span></div>
+    ${R.unpaidList.length?`<table><tr><th>학생</th><th>반</th><th>비고</th></tr>${R.unpaidList.map(x=>`<tr><td><b>${esc(x.name)}</b>${x.phone4?`<span style="color:var(--muted);font-size:12px"> ·${esc(x.phone4)}</span>`:""}</td><td>${esc(x.cls)}</td><td>${x.left?'<span class="sg navy">퇴원</span> ':""}${esc(x.note||"")}</td></tr>`).join("")}</table>`:'<div class="empty">미납이 없습니다.</div>'}</div>`;
+  const rc=`<div class="card"><div class="card-h"><h2>현금영수증 확인</h2><span class="m">현금·은행 10만 원 이상 · 요청 없어도 발급 의무</span></div>
+    ${R.receipt.length?`<table><tr><th>학생</th><th>반</th><th class="num">현금+은행</th><th>수납일</th><th>발급</th></tr>${R.receipt.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.cls)}</td><td class="num">${dsWon(x.cash+x.bank)}</td><td>${esc(x.paidAt||"")}</td>
+      <td>${isPreview?'<span class="sg navy">저장 후</span>':`<label style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" data-rc="${esc(x.id)}" ${x.receiptOk?"checked":""}> ${x.receiptOk?'<span class="sg green">확인</span>':'<span class="sg red">미확인</span>'}</label>`}</td></tr>`).join("")}</table>
+    <div class="hint" style="margin-top:8px">인적사항을 모르면 국세청 지정번호(010-000-1234)로 자진 발급합니다. 미발급 시 금액의 20% 가산세.</div>`:'<div class="empty">해당하는 수납이 없습니다.</div>'}</div>`;
+  const um=R.unmatched.length?`<div class="card"><div class="card-h"><h2>학생 명단에 없는 이름</h2><span class="m">${R.unmatched.length}줄 · 수납 계산에는 그대로 들어갑니다</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${[...new Set(R.unmatched.map(x=>x.name+(x.phone4?" ·"+x.phone4:"")))].map(n=>`<span class="sg navy">${esc(n)}</span>`).join("")}</div>
+    <div class="hint" style="margin-top:8px">단과만 듣는 학생은 학습관 학생 관리에 없을 수 있습니다. 이름이 다르게 적힌 학생은 학생 관리에서 맞춰 주세요.</div></div>`:"";
+  return kpi+`<div class="cols"><div class="stack">${clsT}${un}${rc}</div><div class="stack">${methods}${tchT}${um}</div></div>`;
+}
+function renderPay(){
+  const box=$("payBox"); if(!box) return;
+  if(!dsCanPay()){ box.innerHTML='<div class="card"><div class="empty">원장님과 총괄실장만 볼 수 있는 화면입니다.</div></div>'; return; }
+  if(PAY.rows===null&&!PAY.unsub){ dsPaySub(); return; }
+  const P=PAY.preview;
+  const months=[...new Set([PAY.month,dsMonthNow(),...PAY.imports.map(x=>x.month)])].filter(Boolean).sort().reverse();
+  const bar=`<div class="card" style="margin-bottom:20px"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between">
+    <div class="field" style="min-width:160px"><label class="f">수강월</label><select id="payMonth">${months.map(m=>`<option value="${m}" ${m===PAY.month?"selected":""}>${m.replace("-","년 ")}월</option>`).join("")}</select></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center"><label class="btn" style="cursor:pointer">통통통 수납 엑셀 올리기<input type="file" id="payFile" accept=".xlsx,.xls,.csv" hidden></label>
+    ${PAY.rows&&PAY.rows.length?'<button class="btn ghost" type="button" id="payCsv">엑셀(CSV)로 내려받기</button>':""}</div></div>
+    <div class="hint" style="margin-top:10px">통통통 → 수납 → '수강생대상' 목록을 엑셀로 내려받아 그대로 올립니다. 올린 뒤 미리보기를 확인하고 저장합니다. 같은 달을 다시 올리면 그 달 기록이 새 파일로 바뀝니다.</div></div>`;
+  if(P&&P.error){ box.innerHTML=bar+`<div class="card" style="border-color:var(--red)"><div class="card-h"><h2>파일을 읽지 못했습니다</h2></div><p style="margin:0">${esc(P.error)}</p></div>`; return; }
+  if(P){ box.innerHTML=bar+`<div class="card" style="border-color:var(--gold-accent);margin-bottom:20px"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
+      <div><span class="sg gold">미리보기 · 아직 저장 전</span> <b style="margin-left:6px">${esc(PAY.file)}</b> · ${P.month.replace("-","년 ")}월 · 학생 줄 ${P.rows.length} · 소계 줄 ${P.skipped} 건너뜀</div>
+      <div style="display:flex;gap:8px"><button class="btn" type="button" id="paySave">${P.month.replace("-","년 ")}월로 저장</button><button class="btn ghost" type="button" id="payCancel">취소</button></div></div></div>`+dsPayBody(P.rows,true); return; }
+  if(PAY.rows===null){ box.innerHTML=bar+'<div class="card"><div class="empty">불러오는 중…</div></div>'; return; }
+  if(!PAY.rows.length){ box.innerHTML=bar+`<div class="card"><div class="empty">${PAY.month.replace("-","년 ")}월 수납 기록이 없습니다. 통통통 수납 엑셀을 올려 주세요.</div></div>`; return; }
+  const imp=PAY.imports.find(x=>x.month===PAY.month);
+  box.innerHTML=bar+(imp?`<div class="hint" style="margin:-8px 0 14px">마지막 가져오기: ${esc(imp.fileName||"")} · ${esc(imp.byName||"")}${imp.at&&imp.at.toDate?" · "+imp.at.toDate().toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):""}</div>`:"")+dsPayBody(PAY.rows,false);
+}
+function dsPayCsv(){
+  const H=["수강월","분류","강사","반","성명","연락처끝4","현금","카드","은행","카카오","합계","구분","수납일자","비고","현금영수증확인"];
+  const q=v=>{ const s=String(v==null?"":v); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
+  const L=[H.join(",")].concat(PAY.rows.map(x=>[x.month,x.subj,x.teacher,x.cls,x.name,x.phone4,x.cash,x.card,x.bank,x.kakao,x.amount,x.status,x.paidAt,x.note,x.receiptOk?"O":""].map(q).join(",")));
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob(["﻿"+L.join("\n")],{type:"text/csv"})); a.download=`수납_${PAY.month}.csv`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+
+/* ---------- 5. 초기화 (dsInitV31 뒤에 한 번) ---------- */
+function dsInitPay(){
+  const wrap=document.querySelector(".main .wrap");
+  if(!$("tab-pay")){ const s=document.createElement("section"); s.id="tab-pay"; s.hidden=true; s.innerHTML='<div id="payBox"></div>'; wrap.appendChild(s); }
+  const nav=$("nav");
+  if(nav&&!nav.querySelector('button[data-tab="pay"]')){ const b=document.createElement("button"); b.type="button"; b.dataset.tab="pay"; b.textContent="수납";
+    b.onclick=()=>switchTab("pay"); b.insertAdjacentHTML("afterbegin",dsIc("won")); b.dataset.grp="관리";
+    const first=nav.querySelector('button[data-grp="관리"]'); first?first.before(b):nav.appendChild(b);
+    const G=DS_GROUPS_RT.find(g=>g.g==="관리"); if(G&&!G.tabs.includes("pay")) G.tabs.unshift("pay"); }
+  const T=$("tab-pay");
+  T.addEventListener("change",e=>{
+    if(e.target.id==="payFile"&&e.target.files[0]){ dsReadPayFile(e.target.files[0]); e.target.value=""; }
+    if(e.target.id==="payMonth"){ PAY.month=e.target.value; PAY.preview=null; dsPaySub(); }
+    const rc=e.target.closest("[data-rc]"); if(rc) db.collection("payments").doc(rc.dataset.rc).set({receiptOk:rc.checked,receiptBy:dsUid(),receiptAt:dsSV()},{merge:true}).catch(fbErr);
+  });
+  T.addEventListener("click",e=>{
+    if(e.target.id==="paySave") dsSavePay();
+    if(e.target.id==="payCancel"){ PAY.preview=null; renderPay(); }
+    if(e.target.id==="payCsv") dsPayCsv();
+  });
 }
 
 dsInit();
@@ -6202,6 +6402,7 @@ function rxBlock(sid,weeks,repSec){
     <div class="rx-note">체크는 학생이 학생 앱에서 «끝냈다»고 표시한 것이고(«조금 했다» · «못 했다»는 끝낸 것으로 세지 않고 끝내지 못한 할 일 옆에 적었습니다), 순공은 실장 기록의 센터 순공입니다. 학원 수업(외출) 시간은 계획·실제 모두에서 뺐습니다.</div></div>`;
 }
 
+dsInitPay();
 fbInit();
 </script>
   <div id="scPrintArea" class="pr-area"></div>
