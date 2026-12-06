@@ -4868,7 +4868,19 @@ function dsAfterSwitch(name){                           /* v2 대체 */
   if(name==="pay") renderPay();
   window.scrollTo(0,0);
 }
-function dsLanding(){ switchTab(currentRole==="멘토"?"mine": currentRole==="강사"?"thome":"today"); }  /* v2 대체 */
+function dsLanding(){ if(dsHashTab()) return; switchTab(currentRole==="멘토"?"mine": currentRole==="강사"?"thome":"today"); }  /* v2 대체 */
+/* ★ 2026-12-06 원장 — 입시앱 원장 화면 «학원 앱» 바로가기가 index.html#tab=이름 으로 연다.
+   로그인한 뒤, 그 사람에게 보이는 탭만 연다(권한은 applyRole 그대로 — 주소로 권한이 늘지 않는다).
+   이미 열린 탭에 다른 화면을 고르면 hashchange 로 그 화면만 바꾼다. 주소의 #tab 은 곧바로 지운다. */
+function dsHashTab(){
+  const m=(location.hash||"").match(/^#tab=([a-z]+)$/); if(!m) return false;
+  if(!currentRole) return false;   // 로그인 전이면 #tab 을 남겨 두었다가 로그인 뒤 dsLanding 에서 쓴다
+  try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){}
+  const b=document.querySelector(`nav.tabs button[data-tab="${m[1]}"]`);
+  if(!b||b.style.display==="none") return false;
+  switchTab(m[1]); return true;
+}
+window.addEventListener("hashchange",()=>{ try{ dsHashTab(); }catch(e){ console.warn(e); } });
 function dsAfterRole(){                                 /* v2 대체 */
   document.body.classList.toggle("role-teacher",currentRole==="강사");
   dsSyncGroups(); dsBuildBnav(); dsFillSearch();
