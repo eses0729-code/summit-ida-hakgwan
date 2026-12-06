@@ -683,9 +683,9 @@ function subscribe(){
   db.collection("settings").doc("academy").onSnapshot(d=>{
     const x=d.exists?d.data():{}; S.academy={notices:x.notices||[],exams:x.exams||[]}; renderNotice();
   }, fbErr);
-  db.collection("monthlyevals").where("sid","==",SID).onSnapshot(sn=>{
-    const mo={}; sn.forEach(d=>{ const x=d.data(); if(!x.ym)return; const mt=x.mentorOverall||x.overall||"",mat=x.mentorOverallAt||x.overallAt||null,mby=x.mentorOverallBy||x.overallBy||"",st=x.siljangOverall||"",sat=x.siljangOverallAt||null,sby=x.siljangOverallBy||"",wt=x.wonjangOverall||"",wat=x.wonjangOverallAt||null,wby=x.wonjangOverallBy||""; if(mt||st||wt){mo[x.ym]={mentor:{text:mt,at:mat,by:mby},siljang:{text:st,at:sat,by:sby},wonjang:{text:wt,at:wat,by:wby}};} }); S.monthlyoverall=mo; renderToday();
-  }, fbErr);
+  /* ★ 2026-12-06 원장 결정 — 「(멘토·실장·원장) 총평은 학생에게는 보이지 말고 월말 학부모 리포트에만」.
+     규칙도 monthlyevals 를 직원만 읽게 둔다(학습관 규칙 v3.2). 그래서 여기서 읽지 않는다 —
+     읽으면 매번 «접근 권한이 없습니다»가 떴다. 첫 화면의 총평 칸(tdOverall)은 비어 있어 숨은 채로 남는다. */
 }
 
 /* ── 탭 ── */
