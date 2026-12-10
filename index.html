@@ -5399,6 +5399,18 @@ function dsInitV31(){
   const me=document.querySelector(".hdr .me")||document.querySelector(".me");
   if(me&&!$("dsPwBtn")){ const b=document.createElement("button"); b.type="button"; b.id="dsPwBtn"; b.className="btn-logout"; b.textContent="비밀번호"; b.onclick=()=>dsPwDialog(false);
     const lo=$("logoutBtn"); lo?lo.before(b):me.appendChild(b); }
+  /* ★ 2026-12-10 원장 «나하고 교사들도 국어 자료를 볼 수 있게» — 입시앱 쪽 국어 자료실(분석서·개념서 서가)을 연다.
+     학습관 로그인 그대로: 새 탭을 먼저 열고(휴대폰 팝업 차단) 학습관 ID 토큰을 주소의 # 뒤에 실어 보낸다.
+     입시앱 /litin 이 서버에서 «학습관 직원인가»를 확인한 뒤에만 쿠키를 굽는다. 학생은 입시앱 왼쪽 메뉴로 연다. */
+  if(me&&!$("dsLitBtn")){ const b=document.createElement("button"); b.type="button"; b.id="dsLitBtn"; b.className="btn-logout";
+    b.textContent="📚 국어 자료실 ↗"; b.title="국어 작품 분석서·개념서 서가를 새 탭에서 엽니다(학습관 직원 계정)";
+    b.style.cssText="border-color:#D9A033;color:#F3D58C;font-weight:800";
+    b.onclick=async()=>{ let w=null; try{ w=window.open("","_blank"); }catch(_){ w=null; }
+      try{ const t=await auth.currentUser.getIdToken();
+        const u="https://summit-studio-4042d.web.app/litin#hk="+encodeURIComponent(t);
+        if(w) w.location.href=u; else location.href=u;
+      }catch(_){ try{ w&&w.close(); }catch(__){} alert("로그인을 확인하지 못했습니다. 다시 로그인한 뒤 눌러 주세요."); } };
+    const pw=$("dsPwBtn")||$("logoutBtn"); pw?pw.before(b):me.appendChild(b); }
   $("tab-staff").addEventListener("click",e=>{
     if(e.target.id==="stfCreate") dsCreateStaffBulk();
     if(e.target.id==="stfCopy") dsCopyResults();
