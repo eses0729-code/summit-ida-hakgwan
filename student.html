@@ -327,6 +327,19 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
 .hg-soft b{display:block;font-size:16px;font-weight:700}
 .hg-soft small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .hg-soft i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-style:normal;font-size:18px}
+/* 공부 타이머 · 학교 일정 (2026-12-15) */
+.tm-now b{font-weight:700;letter-spacing:-.03em}
+.tm-subs button{border-color:var(--line-strong)}
+.tm-go{border-radius:16px}
+.tm-go.stop{background:var(--accent);border-color:var(--accent)}
+.tm-row .tm-b i{background:var(--ink)}
+.sc-rows{display:flex;flex-direction:column}
+.sc-row{display:flex;gap:14px;align-items:flex-start;padding:12px 2px;border-bottom:1px solid var(--line-2)}
+.sc-row:last-child{border-bottom:0}
+.sc-d{flex:none;min-width:46px;font-weight:700;font-size:13px;color:var(--alert)}
+.sc-x b{display:block;font-size:14.5px;font-weight:600}
+.sc-x small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.sc-row.done .sc-x b{color:var(--muted);text-decoration:line-through}
 /* 휴대폰 — 탭이 아래로 내려간다(엄지가 닿는 자리) */
 @media (max-width:720px){
   .wrap{padding-bottom:110px}
@@ -444,11 +457,21 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
       <div class="todo" id="tdList"></div>
     </div>
     <button type="button" class="hg-soft" id="tdVoca"><span><b>써밋 보카</b><small>오늘 외울 단어로 바로 갑니다</small></span><i aria-hidden="true">→</i></button>
-    <div class="card" id="tmMoved">
+    <!-- ★ 2026-12-15 원장 결정 «매일 쓰는 기능은 학습관 앱에, 특히 공부 타이머» — 재는 곳은 여기, 쌓이는 곳은 입시앱 공부 기록 하나다(함수 hakgwanStudy). -->
+    <div class="card" id="tmCard">
       <div class="eyebrow">STUDY TIMER</div>
-      <h2>공부 타이머는 써밋 앱으로 옮겼습니다</h2>
-      <div class="hint">공부 시간 재기·「시간 → 성적」은 이제 써밋 앱 「이번 주」 화면에서 합니다. 써밋 앱 계정이 아직 없으면 선생님께 말씀해 주세요.</div>
-      <a class="btn" href="https://summit-studio-b2c.web.app/home/week" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;margin-top:8px;text-decoration:none">써밋 앱에서 열기</a>
+      <h2>공부 타이머</h2>
+      <div class="hint" id="tmWhere">과목을 고르고 시작하세요. 화면을 꺼도 시간이 이어집니다.</div>
+      <div class="tm-now"><b id="tmClock">0:00:00</b><span id="tmState">멈춤</span></div>
+      <div class="tm-subs" id="tmSubs" role="group" aria-label="과목 고르기"></div>
+      <button class="btn tm-go" id="tmGo" type="button">시작</button>
+      <div class="tm-sum" id="tmSum"></div>
+    </div>
+    <div class="card" id="scCard" hidden>
+      <div class="eyebrow">SCHOOL</div>
+      <h2>다가오는 학교 일정</h2>
+      <div class="hint">입시앱 「이번 주」에 적어 둔 시험·수행·제출입니다. 적고 고치는 것은 입시앱에서 합니다.</div>
+      <div id="scList"></div>
     </div>
   </section>
 
@@ -755,7 +778,7 @@ function subscribe(){
     S.progress=m; S.progressPart=pp; S.progressMiss=pm; S.talk=tk; renderAll(); talkRender();
   }, fbErr);
   qaSub();
-  /* tmSub(); — 2026-11-25 원장 결정: 공부 타이머·시간→성적은 써밋 입시앱 「이번 주」로 옮겼다. 학생 화면에서 내리고 studytimer 를 읽지 않는다. */
+  tmSub(); ipsiLoad();   // ★ 2026-12-15 — 타이머가 학습관으로 돌아왔다(재는 중인 것은 studytimer, 잰 시간은 입시앱 공부 기록)
   db.collection("roadmaps").doc(SID).onSnapshot(d=>{ S.roadmap=d.exists?(d.data().items||[]):[]; renderAll(); }, fbErr);
   db.collection("plans").doc(SID).onSnapshot(d=>{ S.plans=d.exists?(d.data().items||[]):[]; renderPlan(); }, fbErr);
   db.collection("usage").doc(SID).get().then(d=>{ if(d.exists){ const x=d.data(); _use={tabs:x.tabs||{},days:x.days||[],lastSeen:x.lastSeen}; } }).catch(()=>{});
@@ -1470,7 +1493,11 @@ function tmRender(){
   $("tmState").textContent=run?`${run.subj} 공부 중 · ${new Date(run.s).toTimeString().slice(0,5)}부터`:"멈춤";
   // 오늘·이번 주 과목별 합
   const t=todayISO(), w=monday(t), wk={}, td={};
-  Object.values(TM.docs).forEach(d=>{ if(!d.date||d.date<w)return; Object.entries(d.totals||{}).forEach(([k,v])=>{ wk[k]=(wk[k]||0)+(Number(v)||0); if(d.date===t)td[k]=(td[k]||0)+(Number(v)||0); }); });
+  const 더=(d,m)=>{ if(!d||d<w)return; Object.entries(m||{}).forEach(([k,v])=>{ wk[k]=(wk[k]||0)+(Number(v)||0); if(d===t)td[k]=(td[k]||0)+(Number(v)||0); }); };
+  if(IPSI.ok) IPSI.일.forEach(x=>더(x.date,x.min));            // 입시앱 공부 기록(하나뿐인 그릇)
+  Object.values(TM.docs).forEach(d=>더(d.date,d.totals));       // 입시앱에 못 적은 날의 학습관 몫(예전 기록 포함)
+  $("tmWhere").textContent=IPSI.ok?"과목을 고르고 시작하세요. 잰 시간은 입시앱 공부 기록에 바로 쌓입니다(시간→성적·AI 상담이 같은 기록을 읽습니다).":
+    IPSI.ok===false?"과목을 고르고 시작하세요. 지금은 학습관에만 적습니다 — "+IPSI.까닭:"과목을 고르고 시작하세요. 화면을 꺼도 시간이 이어집니다.";
   const keys=Object.keys(wk).sort((a,b)=>wk[b]-wk[a]);
   if(!keys.length){ $("tmSum").innerHTML=`<div class="empty">아직 잰 시간이 없습니다. 과목을 고르고 시작해 보세요.</div>`; return; }
   const mx=Math.max(...keys.map(k=>wk[k]));
@@ -1485,16 +1512,41 @@ function tmStart(subj){
   db.collection("studytimer").doc(SID+"__"+t).set({sid:SID,date:t,running:{subj,s:now},updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true})
     .then(()=>toast(subj+" 시작")).catch(fbErr);
 }
+/* ★ 2026-12-15 입시앱 공부 기록(하나뿐인 그릇)을 읽고 더한다. 못 잇는 학생은 예전처럼 학습관에만 적는다. */
+let IPSI={ok:null,일:[],일정:[],까닭:"",오늘:"",이번주:""};
+async function ipsiLoad(){
+  try{ const x=await ipsiCall("hakgwanStudy",{idToken:await auth.currentUser.getIdToken(),할:"읽기"});
+    IPSI=x.ok?{ok:true,일:x.일||[],일정:x.일정||[],까닭:"",오늘:x.오늘,이번주:x.이번주}:{...IPSI,ok:false,까닭:x.까닭||"입시앱과 이어지지 않았습니다"}; }
+  catch(e){ IPSI={...IPSI,ok:false,까닭:"입시앱 기록을 읽지 못했습니다 — "+e.message}; }
+  tmRender(); scRender();
+}
+function scRender(){
+  const c=$("scCard"); if(!c)return;
+  const L=(IPSI.ok&&IPSI.일정)||[]; c.hidden=!IPSI.ok;
+  if(!IPSI.ok)return;
+  const t=todayISO();
+  $("scList").innerHTML=L.length?`<div class="sc-rows">${L.map(x=>{ const d=Math.round((new Date(x.date+"T00:00")-new Date(t+"T00:00"))/864e5);
+    return `<div class="sc-row${x.done?" done":""}"><span class="sc-d">${d===0?"오늘":d===1?"내일":d<0?"어제":"D-"+d}</span><span class="sc-x"><b>${esc((x.subject?x.subject+" · ":"")+(x.title||x.kind))}</b><small>${esc(x.date.slice(5).replace("-","/"))} · ${esc(x.kind||"")}${x.scope?" · "+esc(x.scope):""}</small></span></div>`; }).join("")}</div>`
+    :`<div class="empty">앞으로 3주 안에 적어 둔 학교 일정이 없습니다.</div>`;
+}
 function tmStop(run){
   const now=Date.now(); let min=Math.round((now-run.s)/60000), cut=false;
   if(min>TM_CAP){ min=TM_CAP; cut=true; }
   const ref=db.collection("studytimer").doc(SID+"__"+run.date);
-  const patch={running:null,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
-  if(min>0){
-    patch["totals."+run.subj]=firebase.firestore.FieldValue.increment(min);
-    patch.sessions=firebase.firestore.FieldValue.arrayUnion({subj:run.subj,s:run.s,e:now,min,cut});
-  }
-  ref.update(patch).then(()=>toast(min>0?`${run.subj} ${fmtMin(min)} 기록`+(cut?" (6시간까지만 셌습니다)":""):"1분이 안 되어 기록하지 않았습니다")).catch(fbErr);
+  const 끝=" "+(cut?"(6시간까지만 셌습니다)":"");
+  const 학습관에=()=>{ const p={updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+    p["totals."+run.subj]=firebase.firestore.FieldValue.increment(min); return ref.update(p); };
+  // 1) 재는 중을 먼저 지운다 — 두 번 적히지 않게(세션은 남긴다)
+  ref.update({running:null,updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
+    ...(min>0?{sessions:firebase.firestore.FieldValue.arrayUnion({subj:run.subj,s:run.s,e:now,min,cut})}:{})})
+  .then(async()=>{
+    if(min<1){ toast("1분이 안 되어 기록하지 않았습니다"); return; }
+    if(IPSI.ok===false){ await 학습관에(); toast(`${run.subj} ${fmtMin(min)} 기록 (학습관에만 · ${IPSI.까닭})`+끝); return; }
+    try{ const x=await ipsiCall("hakgwanStudy",{idToken:await auth.currentUser.getIdToken(),할:"더하기",date:run.date,subj:run.subj,min});
+      if(x.ok){ toast(`${run.subj} ${fmtMin(min)} — 입시앱 공부 기록에 더했습니다`+끝); ipsiLoad(); }
+      else { await 학습관에(); toast(`${run.subj} ${fmtMin(min)} 학습관에만 기록 — ${x.까닭||"입시앱에 적지 못했습니다"}`); } }
+    catch(e){ await 학습관에(); toast(`${run.subj} ${fmtMin(min)} 학습관에만 기록 — 입시앱에 닿지 못했습니다`); }
+  }).catch(fbErr);
 }
 
 /* ★ v2.9 «이번 달 나에게 한마디» — 학생이 쓴 글이 월말 리포트에 그대로 실린다. 달이 바뀌면 새 칸. */
