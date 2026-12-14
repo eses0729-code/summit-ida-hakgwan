@@ -266,6 +266,78 @@ td.s{font-weight:700;color:var(--ink);background:#faf9f6;white-space:nowrap}
 .stt .chk{display:flex;gap:5px;align-items:flex-start;margin:3px 0;cursor:pointer;line-height:1.35}
 .stt .chk input{margin-top:1px;accent-color:#1D7050;flex:0 0 auto}
 .stt .chk.on span{color:#7C8494;text-decoration:line-through}
+
+/* ══ 2026-12-15 앱 2026 판 (입시앱 summit-ida 와 같은 디자인) ══════════════════════
+   검정 잉크 · 흰 바탕 · 로고 빨강은 점·진행선 같은 «그래픽»에만. 글꼴은 Pretendard 하나.
+   사진 카드(오늘 순공시간) · 행 목록 · 옅은 카드 · 아래 탭(휴대폰). 기능·자료는 하나도 바꾸지 않았다. */
+:root{
+  --ink:#111111;--ink-2:#111111;--gold:#E5451F;--gold-soft:#F4F4F2;
+  --paper:#FFFFFF;--surface:#FFFFFF;--line:#EBEBEB;--line-2:#F0F0F0;
+  --muted:#6E6E73;--text:#111111;
+  --ok:#1F9D55;--ok-bg:#F6F6F4;--warn:#6E6E73;--warn-bg:#F6F6F4;--alert:#C2380F;--alert-bg:#FBEDE8;
+  --r:20px;--rs:12px;--accent:#E5451F;--soft:#F6F6F4;--chip:#F4F4F2;--line-strong:#DCDCDC;
+  --ease:cubic-bezier(.2,.7,.2,1);
+}
+body{background:#fff;letter-spacing:-.02em}
+h1,h2,h3,.serif{font-family:"Pretendard",system-ui,sans-serif;letter-spacing:-.035em}
+header.mast{background:#fff;color:var(--ink);border-bottom:1px solid var(--line)}
+.brand h1{color:var(--ink);font-weight:700}
+.brand .sub{color:var(--muted)}
+.brand .sym{background:var(--ink);border:0;color:#fff;border-radius:12px;font-family:"Pretendard",sans-serif;font-weight:800}
+.ctx .who{background:var(--chip);color:var(--ink);border:0;border-radius:999px}
+.ctx button{background:#fff;color:var(--ink);border:1px solid var(--line-strong);border-radius:999px;min-height:36px}
+nav.tabs{border-bottom:1px solid var(--line)}
+nav.tabs button{color:var(--muted);font-weight:600}
+nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
+.card{border-color:var(--line);border-radius:var(--r);padding:20px 22px}
+.eyebrow{color:var(--muted);letter-spacing:.12em}
+.stat{background:var(--soft);border:0;border-radius:18px}
+.stat .v{color:var(--ink);font-weight:700;letter-spacing:-.02em}
+.btn{background:var(--ink);border-color:var(--ink);border-radius:16px;min-height:44px;font-weight:600}
+.prog{height:4px;background:var(--line-2);border-radius:4px}
+.prog i{background:var(--accent)!important}
+.titem{border:0;border-bottom:1px solid var(--line-2);border-radius:0;padding:14px 2px;background:#fff}
+.titem.done{background:#fff;border-color:var(--line-2)}
+.titem.part,.titem.miss{background:#fff;border-color:var(--line-2)}
+.titem.miss .bd{color:var(--muted)}
+.mk3 button{border-radius:999px;border-color:var(--line-strong);color:var(--ink);min-height:36px;transition:background .2s var(--ease),color .2s var(--ease)}
+.mk3 button.on.done{background:var(--ink);border-color:var(--ink)}
+.mk3 button.on.part{background:var(--chip);border-color:var(--line-strong);color:var(--ink)}
+.mk3 button.on.miss{background:#fff;border-color:var(--accent);color:var(--alert)}
+/* 오늘 — 인사 · 사진 카드 · 옅은 카드 */
+.hg-greet{margin:18px 0 14px}
+.hg-greet .hint{font-size:15px;color:var(--muted);margin:0}
+.hg-greet h2{font-size:26px;font-weight:700;margin:4px 0 0}
+.hg-hero{position:relative;overflow:hidden;isolation:isolate;border-radius:22px;background:var(--ink);color:#fff;min-height:208px;
+  padding:16px;display:flex;flex-direction:column;justify-content:space-between;margin-bottom:16px}
+.hg-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%;z-index:-2}
+.hg-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.2) 0%,rgba(0,0,0,.82) 100%)}
+.hg-chip{align-self:flex-start;display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.94);color:var(--ink);
+  border-radius:999px;padding:7px 13px;font-size:13px;font-weight:600;white-space:nowrap}
+.hg-chip::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.hg-chip.off::before{background:#B0B0B5}
+.hg-hero-l{font-size:14px;opacity:.86}
+.hg-hero-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.hg-hero-row b{font-size:40px;font-weight:700;letter-spacing:-.035em;line-height:1.05}
+.hg-hero-row span{font-size:14px;opacity:.86;padding-bottom:5px}
+.hg-bar{height:4px;background:rgba(255,255,255,.28);border-radius:4px;margin-top:12px;overflow:hidden}
+.hg-bar i{display:block;height:100%;width:0;background:#fff;border-radius:4px;transition:width .8s var(--ease)}
+.hg-soft{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:var(--soft);
+  border:0;border-radius:18px;padding:18px 18px 18px 20px;margin-bottom:16px;color:var(--ink)}
+.hg-soft b{display:block;font-size:16px;font-weight:700}
+.hg-soft small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+.hg-soft i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-style:normal;font-size:18px}
+/* 휴대폰 — 탭이 아래로 내려간다(엄지가 닿는 자리) */
+@media (max-width:720px){
+  .wrap{padding-bottom:110px}
+  nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);border-bottom:0;
+    display:flex;overflow-x:auto;padding:4px 6px calc(6px + env(safe-area-inset-bottom));margin:0;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs button{flex:1 0 auto;min-width:64px;min-height:56px;font-size:12.5px;border-bottom:0;padding:8px 10px;position:relative}
+  nav.tabs button.active{color:var(--ink);font-weight:700}
+  nav.tabs button.active::before{content:"";position:absolute;top:2px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent)}
+}
+@media (prefers-reduced-motion:reduce){.hg-bar i,.mk3 button{transition:none}}
 </style>
 </head>
 <body>
@@ -350,10 +422,17 @@ td.s{font-weight:700;color:var(--ink);background:#faf9f6;white-space:nowrap}
   <section id="tab-today">
     <div id="tdQa"></div>
     <div id="tdOverall" hidden></div>
+    <div class="hg-greet"><p class="hint" id="tdDate">—</p><h2 id="tdTitle">오늘</h2></div>
+    <!-- ★ 2026-12-15 사진 카드 — 사진은 입시앱 서버의 것(사람 얼굴 없는 빈 좌석 사진). 못 받으면 검정 바탕만 선다. -->
+    <div class="hg-hero" id="tdHero">
+      <img src="https://summit-studio-b2c.web.app/img/academy-desks.jpg" alt="" loading="lazy" onerror="this.remove()">
+      <span class="hg-chip off" id="tdChip">오늘 기록 없음</span>
+      <div><div class="hg-hero-l">오늘 순공시간</div>
+        <div class="hg-hero-row"><b id="tdStudy">–</b><span id="tdGoal"></span></div>
+        <div class="hg-bar"><i id="tdGoalBar"></i></div></div>
+    </div>
     <div class="card">
       <div class="eyebrow">TODAY</div>
-      <h2 id="tdTitle">오늘</h2>
-      <div class="hint" id="tdDate">—</div>
       <div class="stat-grid" id="tdStats"></div>
     </div>
     <div class="card">
@@ -364,6 +443,7 @@ td.s{font-weight:700;color:var(--ink);background:#faf9f6;white-space:nowrap}
       <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:10px" id="tdRate">이행률 —</div>
       <div class="todo" id="tdList"></div>
     </div>
+    <button type="button" class="hg-soft" id="tdVoca"><span><b>써밋 보카</b><small>오늘 외울 단어로 바로 갑니다</small></span><i aria-hidden="true">→</i></button>
     <div class="card" id="tmMoved">
       <div class="eyebrow">STUDY TIMER</div>
       <h2>공부 타이머는 써밋 앱으로 옮겼습니다</h2>
@@ -714,6 +794,7 @@ function trackTab(n){
   },4000);
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+{ const _v=$("tdVoca"); if(_v) _v.onclick=()=>switchTab("voca"); }   // ★ 2026-12-15 옅은 카드 — 「단어」 탭으로
 
 /* ── 계산 ── */
 function stayMin(l){
@@ -757,6 +838,13 @@ function renderToday(){
   const d=new Date(t+"T00:00");
   $("tdDate").textContent=`${d.getMonth()+1}월 ${d.getDate()}일 (${DOW[d.getDay()]})`;
   $("tdTitle").textContent=`${ME&&ME.name?ME.name+"님":"오늘"}, 오늘도 화이팅`;
+  /* ★ 2026-12-15 사진 카드 — 칩(입실)·순공시간·목표 진행선. 값은 아래 통계 칸과 같은 자리에서 읽는다. */
+  { const _l=S.logs[todayISO()], _g=ME&&ME.goalDailyMin;
+    const _c=$("tdChip"); _c.textContent=_l&&_l.inTime?`${_l.inTime} 입실${_l.outTime?" · "+_l.outTime+" 하원":""}`:(_l?(_l.status||"기록 있음"):"오늘 기록 없음");
+    _c.classList.toggle("off",!(_l&&_l.inTime&&!_l.outTime));
+    $("tdStudy").textContent=_l?fmtShort(_l.studyMin||0):"–";
+    $("tdGoal").textContent=_g?"목표 "+fmtShort(_g):"";
+    $("tdGoalBar").style.width=(_g&&_l)?Math.min(100,Math.round(totalMin(_l)/_g*100))+"%":"0%"; }
   const st=l?stayMin(l):null;
   const focus=(l&&st&&st>0)?Math.round((Number(l.studyMin)||0)/st*100):null;
   $("tdStats").innerHTML=`

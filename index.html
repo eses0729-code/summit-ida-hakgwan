@@ -1138,6 +1138,28 @@ body.role-teacher .hdr .search{display:none}
 #dsPw .pw-box{position:relative;background:#fff;border-radius:20px;padding:26px 26px 22px;width:min(420px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.3)}
 #dsPw .eyebrow{font-size:12.5px;font-weight:800;letter-spacing:.14em;color:var(--gold)}
 @media print{ #dsPw{display:none!important} }
+
+/* ══ 2026-12-15 앱 2026 판 — 입시앱(summit-ida)과 같은 색·글꼴 ══════════════════════════
+   역할별 색(원장 금 · 강사 틸)을 걷고 한 벌로 모은다: 머리띠는 검정, 강조는 로고 빨강(점·밑줄·진행선만),
+   글꼴은 Pretendard 하나. 기능·자료·배치는 하나도 바꾸지 않았다(색 변수와 모서리만). */
+body,body.role-teacher,body[class*="role-"]{
+  --side:#111111;--navy-900:#111111;--side-txt:#A1A1A6;--ink:#111111;--ink-2:#333336;
+  --gold:#C2380F;--gold-accent:#E5451F;--gold-soft:#F4F4F2;--paper:#F6F6F4;--ivory:#F6F6F4;--ivory-line:#EBEBEB;
+  --line:#EBEBEB;--line-2:#F0F0F0;--muted:#6E6E73;--text:#111111;--center:#111111;--center-soft:#DCDCDC;--ext:#E5451F;
+  --f-display:"Pretendard",system-ui,sans-serif;--f-num:"Pretendard",system-ui,sans-serif;
+  letter-spacing:-.02em}
+body h1,body h2,body h3{letter-spacing:-.035em}
+body .btn{border-radius:16px;font-weight:700}
+body .btn:hover{background:#333336}
+body .card{border-radius:20px}
+body .tile{border-radius:20px}
+body .tile:hover{border-color:#111111}
+body .tile .ic{background:#F4F4F2;color:#111111}
+body .tile.dark .ic{background:rgba(255,255,255,.1);color:#fff}
+body .cls.now{border-color:#111111;box-shadow:0 0 0 3px rgba(229,69,31,.14)}
+body .subrow nav.tabs button.active{background:#F4F4F2;color:#111111}
+body .subrow nav.tabs button .b.gold,body .side nav.tabs button .b.gold{background:#E5451F;color:#fff}
+body .grp-tabs button.on::after{background:#E5451F}
 </style>
 </head>
 <body>
