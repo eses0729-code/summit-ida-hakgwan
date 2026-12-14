@@ -327,7 +327,32 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
 .hg-soft b{display:block;font-size:16px;font-weight:700}
 .hg-soft small{display:block;font-size:13px;color:var(--muted);margin-top:2px}
 .hg-soft i{flex:none;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-style:normal;font-size:18px}
-/* 공부 타이머 · 학교 일정 (2026-12-15) */
+/* 공부 타이머 · 학교 일정 (2026-12-15) — 둘째 판: 사진 카드 */
+.eyebrow{display:none}
+.stat-grid{gap:0}
+.stat{background:none!important;border-radius:0;padding:2px 16px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0;padding-left:0}
+.hg-timer{position:relative;overflow:hidden;isolation:isolate;border-radius:22px;background:var(--ink);color:#fff;min-height:300px;
+  padding:16px 16px 18px;display:flex;flex-direction:column;justify-content:space-between;gap:18px;margin-bottom:8px}
+.hg-timer>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;z-index:-2}
+.hg-timer::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,.86) 100%)}
+.hg-timer .hg-chip{align-self:flex-start}
+.hg-timer-clock{display:block;font-size:44px;font-weight:700;letter-spacing:-.035em;line-height:1.05;font-variant-numeric:tabular-nums;margin:2px 0 14px}
+.hg-timer .tm-subs{margin-bottom:12px;gap:6px}
+.hg-timer .tm-subs button{min-height:38px;min-width:0;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;font-weight:600;font-size:13px}
+.hg-timer .tm-subs button.on{background:#fff;color:var(--ink);border-color:#fff}
+.hg-timer .tm-subs button:disabled{opacity:.5}
+.hg-timer-go{width:100%;min-height:54px;border-radius:16px;border:0;background:#fff;color:var(--ink);font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.hg-timer-go.stop{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.7)}
+.hg-note{font-size:13px;color:var(--muted);margin:0 2px 16px;line-height:1.55}
+.hg-strip{display:grid;grid-template-columns:repeat(2,1fr);margin:4px 0 14px}
+.hg-strip>div{padding:0 14px;border-left:1px solid var(--line)}
+.hg-strip>div:first-child{border-left:0;padding-left:0}
+.hg-strip b{display:block;font-size:24px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.tag{background:var(--chip)!important;color:var(--muted)!important;border:0!important;border-radius:999px!important}
+.hg-strip span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.tm-row .tm-b{height:6px}
+.tm-row.top .tm-b i{background:var(--accent)}
 .tm-now b{font-weight:700;letter-spacing:-.03em}
 .tm-subs button{border-color:var(--line-strong)}
 .tm-go{border-radius:16px}
@@ -458,17 +483,20 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
     </div>
     <button type="button" class="hg-soft" id="tdVoca"><span><b>써밋 보카</b><small>오늘 외울 단어로 바로 갑니다</small></span><i aria-hidden="true">→</i></button>
     <!-- ★ 2026-12-15 원장 결정 «매일 쓰는 기능은 학습관 앱에, 특히 공부 타이머» — 재는 곳은 여기, 쌓이는 곳은 입시앱 공부 기록 하나다(함수 hakgwanStudy). -->
-    <div class="card" id="tmCard">
-      <div class="eyebrow">STUDY TIMER</div>
-      <h2>공부 타이머</h2>
-      <div class="hint" id="tmWhere">과목을 고르고 시작하세요. 화면을 꺼도 시간이 이어집니다.</div>
-      <div class="tm-now"><b id="tmClock">0:00:00</b><span id="tmState">멈춤</span></div>
-      <div class="tm-subs" id="tmSubs" role="group" aria-label="과목 고르기"></div>
-      <button class="btn tm-go" id="tmGo" type="button">시작</button>
-      <div class="tm-sum" id="tmSum"></div>
+    <!-- ★ 2026-12-15(2) 원장 «타이머가 사진·글자·디자인 결이 다르다» — 위 순공시간 카드와 같은 «사진 카드»로 세웠다(검정 막 · 흰 글 · 알약 칩 · 흰 단추). -->
+    <div class="hg-timer" id="tmCard">
+      <img src="https://summit-studio-b2c.web.app/img/academy-lounge.jpg" alt="" loading="lazy" onerror="this.remove()">
+      <span class="hg-chip off" id="tmState">멈춤</span>
+      <div>
+        <div class="hg-hero-l">공부 타이머</div>
+        <b class="hg-timer-clock" id="tmClock">0:00:00</b>
+        <div class="tm-subs" id="tmSubs" role="group" aria-label="과목 고르기"></div>
+        <button class="hg-timer-go" id="tmGo" type="button">시작</button>
+      </div>
     </div>
+    <p class="hg-note" id="tmWhere">과목을 고르고 시작하세요. 화면을 꺼도 시간이 이어집니다.</p>
+    <div class="card"><h2>이번 주 공부 시간</h2><div class="tm-sum" id="tmSum"></div></div>
     <div class="card" id="scCard" hidden>
-      <div class="eyebrow">SCHOOL</div>
       <h2>다가오는 학교 일정</h2>
       <div class="hint">입시앱 「이번 주」에 적어 둔 시험·수행·제출입니다. 적고 고치는 것은 입시앱에서 합니다.</div>
       <div id="scList"></div>
@@ -1490,7 +1518,7 @@ function tmRender(){
   clearInterval(TM.tick);
   const draw=()=>{ $("tmClock").textContent=run?tmFmt(Date.now()-run.s):"0:00:00"; };
   draw(); if(run) TM.tick=setInterval(draw,1000);
-  $("tmState").textContent=run?`${run.subj} 공부 중 · ${new Date(run.s).toTimeString().slice(0,5)}부터`:"멈춤";
+  $("tmState").textContent=run?`${run.subj} 재는 중 · ${new Date(run.s).toTimeString().slice(0,5)}부터`:"멈춤"; $("tmState").classList.toggle("off",!run);
   // 오늘·이번 주 과목별 합
   const t=todayISO(), w=monday(t), wk={}, td={};
   const 더=(d,m)=>{ if(!d||d<w)return; Object.entries(m||{}).forEach(([k,v])=>{ wk[k]=(wk[k]||0)+(Number(v)||0); if(d===t)td[k]=(td[k]||0)+(Number(v)||0); }); };
@@ -1499,11 +1527,11 @@ function tmRender(){
   $("tmWhere").textContent=IPSI.ok?"과목을 고르고 시작하세요. 잰 시간은 입시앱 공부 기록에 바로 쌓입니다(시간→성적·AI 상담이 같은 기록을 읽습니다).":
     IPSI.ok===false?"과목을 고르고 시작하세요. 지금은 학습관에만 적습니다 — "+IPSI.까닭:"과목을 고르고 시작하세요. 화면을 꺼도 시간이 이어집니다.";
   const keys=Object.keys(wk).sort((a,b)=>wk[b]-wk[a]);
-  if(!keys.length){ $("tmSum").innerHTML=`<div class="empty">아직 잰 시간이 없습니다. 과목을 고르고 시작해 보세요.</div>`; return; }
+  if(!keys.length){ $("tmSum").innerHTML=`<div class="empty">이번 주에 잰 시간이 아직 없습니다. 위에서 과목을 고르고 시작해 보세요.</div>`; return; }
   const mx=Math.max(...keys.map(k=>wk[k]));
   const todaySum=Object.values(td).reduce((a,b)=>a+b,0), weekSum=keys.reduce((a,k)=>a+wk[k],0);
-  $("tmSum").innerHTML=`<div style="font-size:12px;font-weight:700;color:var(--ink-2)">오늘 ${fmtMin(todaySum)} · 이번 주 ${fmtMin(weekSum)}</div>`+
-    keys.map(k=>`<div class="tm-row"><span>${esc(k)}</span><span class="tm-b"><i style="width:${Math.round(wk[k]/mx*100)}%"></i></span><em>${fmtShort(wk[k])}</em></div>`).join("");
+  $("tmSum").innerHTML=`<div class="hg-strip"><div><b>${fmtShort(todaySum)}</b><span>오늘</span></div><div><b>${fmtShort(weekSum)}</b><span>이번 주 · ${keys.length}과목</span></div></div>`+
+    keys.map((k,i)=>`<div class="tm-row${i===0?" top":""}"><span>${esc(k)}</span><span class="tm-b"><i style="width:${Math.round(wk[k]/mx*100)}%"></i></span><em>${fmtShort(wk[k])}</em></div>`).join("");
 }
 function tmStart(subj){
   subj=String(subj||"").replace(/[.~*/\[\]]/g,"·").trim().slice(0,20);   // 필드 경로에 못 쓰는 글자를 바꾼다
