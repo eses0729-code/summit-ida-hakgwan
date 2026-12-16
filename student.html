@@ -376,6 +376,25 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
   nav.tabs button.active::before{content:"";position:absolute;top:2px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--accent)}
 }
 @media (prefers-reduced-motion:reduce){.hg-bar i,.mk3 button{transition:none}}
+/* 나의 학습 설계 (2026-12-17) */
+.dgs-h{font-size:13px;font-weight:800;color:var(--ink);margin:14px 0 8px}
+.dgs-h:first-child{margin-top:0}
+.dgs-h small{font-weight:600;color:var(--muted);margin-left:6px}
+#dgStu .titem{margin-bottom:7px}
+.dgs-sj{display:inline-block;font-size:10.5px;font-weight:900;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:0 7px;margin-right:3px}
+.dgs-pc{color:var(--ink);font-weight:800}
+.dgs-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.5}
+.dgs-yr{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.dgs-yr summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink)}
+.dgs-yr summary small{font-weight:600;color:var(--muted)}
+.dgs-s{margin:12px 0 6px}
+.dgs-yr li{border-left:3px solid var(--line);padding:2px 0 2px 9px}
+.dgs-yr li .p{display:inline-block;min-width:64px;font-size:12px;font-weight:700;color:var(--muted)}
+.dgs-yr li small{color:var(--muted)}
+.dgs-yr li .ds{font-size:12px;color:var(--muted);margin-top:2px}
+.dgs-yr li.now{border-left-color:var(--gold)}
+.dgs-yr li.past{opacity:.55}
+.dgs-now{font-size:10.5px;font-weight:800;color:#fff;background:var(--gold);border-radius:4px;padding:1px 5px}
 </style>
 </head>
 <body>
@@ -553,6 +572,12 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
 
   <!-- 스케줄 -->
   <section id="tab-sched" hidden>
+    <div class="card" id="dgStuCard" style="display:none">
+      <div class="eyebrow">STUDY DESIGN</div>
+      <h2>나의 학습 설계</h2>
+      <div class="hint">멘토 선생님과 정한 한 해 커리 · 이달 목표 · 이번 주 목표입니다. 이번 주 목표마다 끝냈다 · 조금 했다 · 못 했다를 남기면 선생님 화면에 바로 보입니다.</div>
+      <div id="dgStu"></div>
+    </div>
     <div class="card">
       <div class="eyebrow">WEEKLY</div>
       <h2>이번 주 시간표</h2>
@@ -807,7 +832,7 @@ function subscribe(){
   }, fbErr);
   qaSub();
   tmSub(); ipsiLoad();   // ★ 2026-12-15 — 타이머가 학습관으로 돌아왔다(재는 중인 것은 studytimer, 잰 시간은 입시앱 공부 기록)
-  db.collection("roadmaps").doc(SID).onSnapshot(d=>{ S.roadmap=d.exists?(d.data().items||[]):[]; renderAll(); }, fbErr);
+  db.collection("roadmaps").doc(SID).onSnapshot(d=>{ S.roadmap=d.exists?(d.data().items||[]):[]; S.design=d.exists?(d.data().design||null):null; renderAll(); }, fbErr);
   db.collection("plans").doc(SID).onSnapshot(d=>{ S.plans=d.exists?(d.data().items||[]):[]; renderPlan(); }, fbErr);
   db.collection("usage").doc(SID).get().then(d=>{ if(d.exists){ const x=d.data(); _use={tabs:x.tabs||{},days:x.days||[],lastSeen:x.lastSeen}; } }).catch(()=>{});
   db.collection("vocasummary").where("sid","==",SID).onSnapshot(sn=>{ const m={}; sn.forEach(d=>{ const x=d.data(); if(x.period)m[x.period]=x; }); S.voca=m; renderVoca(); }, fbErr);
@@ -990,6 +1015,7 @@ function renderRecord(){
 /* ── 스케줄 ── */
 function renderSched(){
   if(!curWeek)curWeek=monday(todayISO());
+  try{ dgStuRender(); }catch(e){ console.error(e); }
   $("scLabel").textContent=weekLabel(curWeek);
   const sc=S.schedules[curWeek];
   const done=S.progress[curWeek]||[];
@@ -1677,6 +1703,42 @@ function qaInitS(){
   $("qaSend").onclick=qaSend;
 }
 qaInitS();
+</script>
+<script>
+/* ===================================================== 나의 학습 설계 (2026-12-17)
+   roadmaps/{SID}.design 을 읽기만 한다. 이번 주 목표에 남기는 3택 표시는 progress/{SID__월요일} 에 "d:{tid}" 키로 — 기존 할 일 체크와 같은 문서. */
+const DGS_COL={"국어":"#B23F2A","수학":"#1F4FA3","영어":"#0E7A5F","한국사":"#7A5A12","통합사회":"#6B3FA0","통합과학":"#0F6F86"};
+const dgsMon=ym=>(+ym.slice(5))+"월";
+function dgsPeriod(t){ return t.from===t.to? dgsMon(t.from) : `${dgsMon(t.from)}–${dgsMon(t.to)}`; }
+function dgsChip(s){ return `<span class="dgs-sj" style="--c:${DGS_COL[s]||"#5E6673"}">${esc(s)}</span>`; }
+function dgsActive(d,ym){ return (d.tracks||[]).filter(t=>t.from&&t.to&&t.from<=ym&&ym<=t.to); }
+function dgStuRender(){
+  const card=$("dgStuCard"), box=$("dgStu"); if(!card||!box) return;
+  const d=S.design; if(!d||!(d.tracks||[]).length){ card.style.display="none"; return; }
+  card.style.display="";
+  const w=curWeek||monday(todayISO()), ym=w.slice(0,7), now=todayISO().slice(0,7);
+  const A=dgsActive(d,ym), WG=((d.weeks||{})[w]||{}).goals||{}, MG=((d.months||{})[ym]||{}).goals||{};
+  const MK=[["done","끝냈다"],["part","조금 했다"],["miss","못 했다"]];
+  let h=`<div class="dgs-h">이번 주 목표 <small>${esc(weekLabel(w))}</small></div>`;
+  const wl=A.filter(t=>(WG[t.id]||{}).text);
+  h+= wl.length? wl.map(t=>{ const g=WG[t.id], k="d:"+t.id, st=markOf(w,k);
+      return `<div class="titem${st?" "+st:""}"><span class="tx"><span class="sub">${dgsChip(t.subj)} ${esc(t.course)}</span><span class="bd">${esc(g.text)}${g.pct!=null&&g.pct!==""?` <b class="dgs-pc">${esc(g.pct)}%까지</b>`:""}</span>
+        <span class="mk3" role="group" aria-label="이번 주 목표 기록">${MK.map(([m,l])=>`<button type="button" class="${m}${st===m?" on":""}" data-dk="${k}" data-dw="${w}" data-dm="${m}">${l}</button>`).join("")}</span></span></div>`; }).join("")
+    : `<div class="empty">이번 주 목표가 아직 없습니다 — 멘토 선생님이 정하면 여기 섭니다.</div>`;
+  const ml=A.filter(t=>{ const g=MG[t.id]||{}; return g.text||(g.pct!=null&&g.pct!==""); });
+  if(ml.length) h+=`<div class="dgs-h">${dgsMon(ym)} 목표</div><ul class="dgs-ul">${ml.map(t=>{ const g=MG[t.id]; return `<li>${dgsChip(t.subj)} <b>${esc(t.course)}</b> — ${esc(g.text||"")}${g.pct!=null&&g.pct!==""?` <b class="dgs-pc">${esc(g.pct)}%</b>`:""}</li>`; }).join("")}</ul>`;
+  // 연간 커리 — 과목별
+  const order=["국어","수학","영어","한국사","통합사회","통합과학"]; const by={};
+  (d.tracks||[]).forEach(t=>(by[t.subj]=by[t.subj]||[]).push(t));
+  const subs=Object.keys(by).sort((a,b)=>{ const x=order.indexOf(a),y=order.indexOf(b); return (x<0?99:x)-(y<0?99:y); });
+  h+=`<details class="dgs-yr"${A.length?"":" open"}><summary>한 해 커리 전체 보기 <small>${d.sy?`${d.sy}년 11월 수능까지`:""}</small></summary>`;
+  subs.forEach(s=>{ h+=`<div class="dgs-s">${dgsChip(s)}</div><ul class="dgs-ul">`+by[s].sort((a,b)=>a.from<b.from?-1:1).map(t=>{ const on=t.from<=now&&now<=t.to, past=t.to<now;
+      return `<li class="${on?"now":past?"past":""}"><span class="p">${dgsPeriod(t)}</span><b>${esc(t.course)}</b> <small>${esc(t.teacher||"")}</small>${on?' <span class="dgs-now">지금</span>':""}${t.desc?`<div class="ds">${esc(t.desc)}</div>`:""}</li>`; }).join("")+`</ul>`; });
+  h+=`</details>`;
+  box.innerHTML=h;
+  box.querySelectorAll("[data-dk]").forEach(b=>b.onclick=()=>{ const cur=markOf(b.dataset.dw,b.dataset.dk); setMark(b.dataset.dw,b.dataset.dk,cur===b.dataset.dm?"":b.dataset.dm); });
+}
+
 </script>
 </body>
 </html>
