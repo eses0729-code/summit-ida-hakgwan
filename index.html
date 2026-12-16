@@ -6452,5 +6452,31 @@ dsInitPay();
 fbInit();
 </script>
   <div id="scPrintArea" class="pr-area"></div>
+<style>
+/* ★ 2026-12-16 머리띠 두 줄 */
+@media (min-width:861px){
+  body.hdr-2 .hdr-in{flex-wrap:wrap;height:auto;row-gap:0;padding-top:8px}
+  body.hdr-2 .hdr-l{order:1;height:50px;display:flex;align-items:center}
+  body.hdr-2 .hdr-r{order:2;height:50px}
+  body.hdr-2 .grp-tabs{order:3;flex:1 1 100%;height:46px;overflow:visible;flex-wrap:wrap;margin-left:-13px;border-top:1px solid rgba(255,255,255,.08)}
+  .subrow{top:var(--ds-hdr-h,66px)}
+}
+</style>
+<script>
+/* ★ 2026-12-16 머리띠 두 줄 */
+(function(){
+  function fit(){
+    var h=document.getElementById("dsHdr"), g=document.getElementById("dsGroups"); if(!h||!g) return;
+    var b=document.body; b.classList.remove("hdr-2");
+    if(window.innerWidth>860 && g.scrollWidth>g.clientWidth+2) b.classList.add("hdr-2");
+    document.documentElement.style.setProperty("--ds-hdr-h", h.offsetHeight+"px");
+  }
+  window.dsHdrFit=fit;
+  if(typeof dsSyncGroups==="function"){ var o=dsSyncGroups; dsSyncGroups=function(){ var r=o.apply(this,arguments); fit(); return r; }; }
+  window.addEventListener("resize",fit);
+  if(window.ResizeObserver){ var t=setInterval(function(){ var h=document.getElementById("dsHdr"); if(h){ clearInterval(t); new ResizeObserver(fit).observe(h); fit(); } },300); setTimeout(function(){clearInterval(t);},20000); }
+  setTimeout(fit,800); setTimeout(fit,2500);
+})();
+</script>
 </body>
 </html>
