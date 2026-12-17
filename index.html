@@ -1350,6 +1350,25 @@ button.dg-mb:hover{outline:2px solid var(--c);outline-offset:0}
 .dg-elg .src{width:100%;font-size:10.5px;color:#9AA3B2;line-height:1.5}
 .tt-mc .mx .dg-et{font-size:10px}
 .dg-et em{font-style:normal;font-weight:700;font-size:9.5px;opacity:.85}
+.dg-wr .dg-pr{grid-column:1/-1}
+.dg-pr{flex:1 0 100%;padding:2px 0 0 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:#7C8494}
+.dg-pr .dgp{flex:1 1 260px;margin-top:0}
+.dg-pin{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#5E6673;margin:0;white-space:nowrap}
+.dg-pin input{width:72px;padding:4px 6px;font-size:13px;text-align:right}
+.dg-mt .dgp{max-width:220px}
+/* 진도 막대 (직원 · 학생 공통) */
+.dgp{margin-top:6px}
+.dgp-bar{position:relative;height:8px;background:#EEF0F4;border-radius:5px;overflow:visible}
+.dgp-bar i{display:block;height:100%;border-radius:5px;background:#16294A}
+.dgp-bar em{position:absolute;top:-3px;width:2px;height:14px;background:#B23F2A;border-radius:1px;transform:translateX(-1px)}
+.dgp-t{font-size:12px;color:#5E6673;margin-top:4px;font-variant-numeric:tabular-nums}
+.dgp-t b{color:#16294A;font-size:13px}
+.dgp-g{font-weight:800;margin-left:2px}
+.dgp.late .dgp-g{color:#9A6B0A}.dgp.late .dgp-bar i{background:#C8921E}
+.dgp.late2 .dgp-g{color:#B23F2A}.dgp.late2 .dgp-bar i{background:#B23F2A}
+.dgp.ahead .dgp-g,.dgp.done .dgp-g{color:#0E7A5F}.dgp.done .dgp-bar i{background:#0E7A5F}
+.dgp.ok .dgp-g{color:#2E4A8B}
+.dgp.none .dgp-g{color:#9AA3B2}.dgp.wait .dgp-g{color:#9AA3B2}
 </style>
 </head>
 <body>
@@ -2198,7 +2217,7 @@ function subscribeAll(){
   _unsub.push(db.collection("mentorlogs").onSnapshot(snap=>{ const m={}; snap.forEach(dd=>{ const x=dd.data(); if(!x.sid||!x.week)return; (m[x.sid]=m[x.sid]||{})[x.week]={subjects:x.subjects||[],nextTask:x.nextTask||"",wake:x.wake||"",bed:x.bed||"",sleepPractice:x.sleepPractice||"",sleepComment:x.sleepComment||"",mockFb:x.mockFb||"",consult:x.consult||null}; }); S.mentorlogs=m; refresh(); }, fbErr));
   _unsub.push(db.collection("monthlyevals").onSnapshot(snap=>{ const m={},mo={}; snap.forEach(dd=>{ const x=dd.data(); if(!x.sid||!x.ym)return; (m[x.sid]=m[x.sid]||{})[x.ym]=x.text||""; const mt=x.mentorOverall||x.overall||"",mat=x.mentorOverallAt||x.overallAt||null,mby=x.mentorOverallBy||x.overallBy||"",st=x.siljangOverall||"",sat=x.siljangOverallAt||null,sby=x.siljangOverallBy||"",wt=x.wonjangOverall||"",wat=x.wonjangOverallAt||null,wby=x.wonjangOverallBy||""; if(mt||st||wt){(mo[x.sid]=mo[x.sid]||{})[x.ym]={mentor:{text:mt,at:mat,by:mby},siljang:{text:st,at:sat,by:sby},wonjang:{text:wt,at:wat,by:wby}};} }); S.monthlyevals=m; S.monthlyoverall=mo; refresh(); }, fbErr));
   _unsub.push(db.collection("schedules").onSnapshot(snap=>{ const m={}; snap.forEach(dd=>{ const x=dd.data(); if(!x.sid||!x.week)return; (m[x.sid]=m[x.sid]||{})[x.week]={rows:x.rows||[],keyPoints:x.keyPoints||"",mentorComment:x.mentorComment||"",grid:x.grid||null,plan4:x.plan4||null}; }); S.schedules=m; refresh(); }, fbErr));
-  _unsub.push(db.collection("progress").onSnapshot(snap=>{ const m={},pp={},pm={},tk={}; snap.forEach(d=>{ const x=d.data(); if(!x.sid)return; /* ★ v2.9 학생 «한마디»(kind:talk) · 실행 기록 3택(part·miss) */ if(x.kind==="talk"&&x.ym){ (tk[x.sid]=tk[x.sid]||{})[x.ym]={text:x.text||"",at:x.at||""}; return; } if(!x.week)return; (m[x.sid]=m[x.sid]||{})[x.week]=x.done||[]; (pp[x.sid]=pp[x.sid]||{})[x.week]=x.part||[]; (pm[x.sid]=pm[x.sid]||{})[x.week]=x.miss||[]; }); S.progress=m; S.progressPart=pp; S.progressMiss=pm; S.talk=tk; refresh(); try{ if($("tab-today")&&!$("tab-today").hidden)renderToday(); if($("tab-mine")&&!$("tab-mine").hidden)renderMine(); }catch(e){} }, fbErr));
+  _unsub.push(db.collection("progress").onSnapshot(snap=>{ const m={},pp={},pm={},tk={},dp={}; snap.forEach(d=>{ const x=d.data(); if(!x.sid)return; /* ★ v2.9 학생 «한마디»(kind:talk) · 실행 기록 3택(part·miss) */ if(x.kind==="talk"&&x.ym){ (tk[x.sid]=tk[x.sid]||{})[x.ym]={text:x.text||"",at:x.at||""}; return; } if(!x.week)return; (m[x.sid]=m[x.sid]||{})[x.week]=x.done||[]; (pp[x.sid]=pp[x.sid]||{})[x.week]=x.part||[]; (pm[x.sid]=pm[x.sid]||{})[x.week]=x.miss||[]; if(x.dgp)(dp[x.sid]=dp[x.sid]||{})[x.week]=x.dgp; }); S.progress=m; S.progressPart=pp; S.progressMiss=pm; S.talk=tk; S.dgProg=dp; refresh(); try{ if($("tab-today")&&!$("tab-today").hidden)renderToday(); if($("tab-mine")&&!$("tab-mine").hidden)renderMine(); }catch(e){} }, fbErr));
   _unsub.push(db.collection("vocasummary").onSnapshot(snap=>{ const m={}; snap.forEach(d=>{ const x=d.data(); if(!x.sid||!x.period)return; (m[x.sid]=m[x.sid]||{})[x.period]=x; }); S.vocasum=m; refresh(); }, fbErr));
   _unsub.push(db.collection("linkRequests").onSnapshot(snap=>{ const m={}; snap.forEach(d=>{ m[d.id]=d.data(); }); _lreq=m; try{ renderLinkReqs(); }catch(e){} }, fbErr));
   _unsub.push(db.collection("usage").onSnapshot(snap=>{ const m={}; snap.forEach(d=>{ const x=d.data(); if(x.sid)m[x.sid]=x; }); S.usage=m; try{ if($("tab-tower")&&!$("tab-tower").hidden)renderUsage(); }catch(e){} }, fbErr));
@@ -4795,6 +4814,7 @@ function tdSignals(s,key){
   if(cs.length){ const nx=(String(cs[0].next||"").match(/\d{4}-\d{2}-\d{2}/)||[])[0];
     if(nx&&nx<key&&!cs.some(x=>x.date>=nx)) out.push({c:"navy",w:1,t:"상담 예정일 지남",why:`원장 입시상담 다음 일정 <b>${tdMD(nx)}</b> — 아직 새 상담 기록이 없습니다.`}); }
   if(typeof tdExtraSignals==="function") out.push(...tdExtraSignals(s,key));
+  if(typeof dgSignals==="function") out.push(...dgSignals(s,key)); // ★ 학습 설계 경보(2026-12-17)
   return out;
 }
 function tdAvatar(n){ n=String(n||"?").trim(); return esc(n.length===3?n.slice(1):n.slice(0,2)); }
@@ -4884,14 +4904,14 @@ function renderMine(){
       <div style="flex:1;min-width:0"><b>${esc(studentName(a.sid))}</b> — ${esc(a.note||(a.signals||[]).join(" · "))} <span style="color:var(--muted);font-size:12.5px">· ${tdMD(a.date)} ${esc(a.byName||"")}</span></div>
       <button class="btn sm ghost" type="button" data-seen="${id}">확인</button></div>`).join("");
 
-  $("mnTable").innerHTML=mine.length?`<table class="mine-tbl"><tr><th>학생</th><th>이번 주 일지</th><th style="text-align:right">순공률 7일</th><th style="text-align:right">목표 대비</th><th style="text-align:right">실행률</th><th></th></tr>
+  $("mnTable").innerHTML=mine.length?`<table class="mine-tbl"><tr><th>학생</th><th>이번 주 일지</th><th style="text-align:right">순공률 7일</th><th style="text-align:right">목표 대비</th><th style="text-align:right">실행률</th><th>학습 설계</th><th></th></tr>
     ${mine.map(s=>{ const has=!!(((S.mentorlogs||{})[s.id]||{})[mon]); const w=tdWin(s.id,key,-7,-1); const g=+s.goalDailyMin||0; const pct=(g&&w.avgTotal!=null&&w.days)?Math.round(w.avgTotal/g*100):null;
       return `<tr><td><b style="color:var(--ink);font-size:15px">${esc(s.name)}</b> <span style="color:var(--muted);font-size:12.5px">${esc(s.grade||"")}</span></td>
         <td>${has?`<span class="sg green">✓ 작성</span>`:`<span class="sg navy">아직</span>`}</td>
         <td class="num" style="color:${w.rate!=null&&w.rate<TD_RULE.focusMin?"var(--red)":"var(--ink)"}">${w.rate!=null?w.rate+"%":`<span style="color:#A0A6B1;font-size:13px">기록 없음</span>`}</td>
         <td class="num" style="color:${pct!=null&&pct<TD_RULE.goalPct?"var(--gold)":"var(--ink)"}">${pct!=null?pct+"%":`<span style="color:#A0A6B1;font-size:13px">–</span>`}</td>
         ${(()=>{ const e=exRate(s.id,tdShift(mon,-7),6); return `<td class="num" title="${e.total?`지난주 ${e.done}/${e.total}줄`:""}" style="color:${e.pct!=null&&e.total>=TD_RULE.execMinItems&&e.pct<TD_RULE.execLow?"var(--gold)":"var(--ink)"}">${e.pct!=null?e.pct+"%":`<span style="color:#A0A6B1;font-size:13px">기록 없음</span>`}</td>`; })()}
-        <td style="text-align:right"><button class="btn sm ${has?"ghost":""}" type="button" data-open-ml="${s.id}">${has?"보기":"쓰기"}</button></td></tr>`; }).join("")}</table>`
+        ${typeof dgMineCell==="function"?dgMineCell(s.id,mon):"<td></td>"}<td style="text-align:right"><button class="btn sm ${has?"ghost":""}" type="button" data-open-ml="${s.id}">${has?"보기":"쓰기"}</button></td></tr>`; }).join("")}</table>`
     :`<div class="empty">학생이 없습니다.</div>`;
 
   const ev=mine.filter(s=>((((S.monthlyevals||{})[s.id])||{})[ymKey]||"").trim()).length;
@@ -6835,6 +6855,54 @@ const DG_T=[
   {"s": "*", "p": "EBSi", "n": "EBS 로드맵 · 연계 교재", "lv": "확인", "src": "p121", "note": "2028 연계교재 발행 일정(EBSi 공지 26.10.12). 대표강사: 국어 최서희·수학 최경훈·영어 이지민·한국사 이종모·통합사회 박봄·통합과학 김청해", "c": [{"n": "수능 전 알고 가자 · 수능 스타트", "st": "입문", "d": "EBS RE:BOOT 수능 입문 단계"}, {"n": "2028 수능개념", "st": "개념", "d": "과목별 수능 개념 강좌·교재, 오픈 26.12.15", "m": ["12", "2"]}, {"n": "수능 빌드업 (국어·수학·영어)", "st": "적용 · N제", "d": "개념 뒤 수능형 문항으로 쌓아 올리는 단계"}, {"n": "수능 기출 코어 (통합사회·통합과학)", "st": "기출", "d": "핵심 기출문제집, 오픈 26.12.11", "m": ["12", "3"]}, {"n": "수능특강", "st": "EBS 연계", "d": "2027년 1월 말 발행 — 국어 3권(문학/독서와 작문/화법과 언어)·수학 3권(대수/미적분Ⅰ/확통)·영어 3권(영어/영어듣기/영어독해연습)·한국사·통합사회·통합과학 각 1권", "m": ["2", "6"]}, {"n": "수능완성", "st": "EBS 연계", "d": "2027년 4월 말 발행(8월 모평에 맞춰 한 달 앞당김) — 과목별 1권 (한국사는 수특만)", "m": ["5", "8"]}]}
 ];
 
+/* ===================================================== 학습 설계 — 진도 셈 (직원 · 학생 앱 공통, 2026-12-17)
+   · 커리마다 총 분량 t.total(숫자)과 단위 t.unit(강 · 쪽 · 회 …)을 멘토가 적는다(roadmaps/{sid}.design).
+   · 실제 진도는 «지금 몇 강까지» 누적 숫자 — progress/{sid__월요일}.dgp = {tid: n}. 학생 · 직원 둘 다 적을 수 있다(merge).
+   · 계획 진도: 멘토가 주간 목표에 «누적 %»를 적었으면 그것, 없으면 커리 기간(시작 달 1일 ~ 끝 달 말일)에 고르게 나눈 값.
+   · 견주는 때는 «지난 일요일» — 주 중간에 늦었다고 잡지 않는다. 실제 진도는 이번 주에 적은 것까지 본다. */
+const DGP_UNITS=["강","쪽","회","권","단원","문항"];
+function dgpYmd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function dgpMon(iso){ const d=new Date(iso+"T00:00"); d.setDate(d.getDate()-((d.getDay()+6)%7)); return dgpYmd(d); }
+function dgpAdd(iso,n){ const d=new Date(iso+"T00:00"); d.setDate(d.getDate()+n); return dgpYmd(d); }
+function dgpEsc(s){ return (s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function dgpSpan(t){ const e=new Date(+t.to.slice(0,4),+t.to.slice(5,7),0); return [t.from+"-01",dgpYmd(e)]; }
+/* P = {월요일:{tid:n}} — upto(월요일)까지 가장 늦게 적은 값 */
+function dgpActual(t,P,upto){ let v=null,bw=""; Object.keys(P||{}).forEach(w=>{ if(w>upto) return; const x=(P[w]||{})[t.id]; if(x!=null&&x!==""&&w>=bw){ bw=w; v=+x; } }); return v==null?null:{n:v,w:bw}; }
+function dgpPlan(t,d,asOf){
+  const T=+t.total; if(!(T>0)||!t.from||!t.to) return null;
+  let pw="",pct=null; Object.entries((d&&d.weeks)||{}).forEach(([w,o])=>{ const g=(((o||{}).goals)||{})[t.id]; if(g&&g.pct!=null&&g.pct!==""&&dgpAdd(w,6)<=asOf&&w>pw){ pw=w; pct=+g.pct; } });
+  const [a,b]=dgpSpan(t), ta=new Date(a+"T00:00").getTime(), tb=new Date(b+"T23:59:59").getTime(), tn=new Date(asOf+"T23:59:59").getTime();
+  const lin= tn<=ta?0 : tn>=tb?T : T*(tn-ta)/(tb-ta);
+  const perWeek=T/Math.max(1,(tb-ta)/(7*864e5));
+  return {n:Math.round((pct!=null?T*pct/100:lin)*10)/10, perWeek, by:pct!=null?"주간 목표 %":"기간에 고르게", started:tn>ta};
+}
+/* 한 커리의 진도 상태 — total 이 없으면 null */
+function dgpStatus(t,d,P,today){
+  const T=+t.total; if(!(T>0)) return null;
+  const mon=dgpMon(today), asOf=dgpAdd(mon,-1), pl=dgpPlan(t,d,asOf), ac=dgpActual(t,P,mon);
+  const st={total:T,unit:t.unit||"강",plan:pl?pl.n:null,by:pl?pl.by:"",started:!!(pl&&pl.started),actual:ac?ac.n:null,aw:ac?ac.w:"",gapW:null};
+  if(pl&&ac&&pl.perWeek>0) st.gapW=Math.round((pl.n-ac.n)/pl.perWeek*10)/10;
+  return st;
+}
+function dgpNum(x){ return Math.round(x*10)%10?(Math.round(x*10)/10).toFixed(1):String(Math.round(x)); }
+function dgpGapText(st){
+  if(!st) return "";
+  if(st.actual==null) return st.started?"진도 기록 없음":"아직 시작 전";
+  if(st.actual>=st.total) return "완주";
+  if(st.gapW==null) return "";
+  if(st.gapW>=1) return `계획보다 ${dgpNum(st.gapW)}주 늦음`;
+  if(st.gapW<=-1) return `계획보다 ${dgpNum(-st.gapW)}주 앞섬`;
+  return "계획대로";
+}
+function dgpCls(st){ if(!st||st.actual==null) return st&&st.started?"none":"wait"; if(st.actual>=st.total) return "done"; if(st.gapW!=null&&st.gapW>=2) return "late2"; if(st.gapW!=null&&st.gapW>=1) return "late"; if(st.gapW!=null&&st.gapW<=-1) return "ahead"; return "ok"; }
+/* 막대: 진한 칸 = 실제, 세로 금 = 계획 */
+function dgpBar(st){
+  if(!st) return "";
+  const a=st.actual!=null?Math.min(100,st.actual/st.total*100):0, p=st.plan!=null?Math.min(100,st.plan/st.total*100):null;
+  return `<div class="dgp ${dgpCls(st)}"><div class="dgp-bar"><i style="width:${a}%"></i>${p!=null&&st.started?`<em style="left:${p}%" title="계획 ${dgpNum(st.plan)}${dgpEsc(st.unit)} (${dgpEsc(st.by)})"></em>`:""}</div>
+    <div class="dgp-t"><b>${st.actual!=null?dgpNum(st.actual):"–"}</b>/${dgpNum(st.total)}${dgpEsc(st.unit)}${st.plan!=null&&st.started?` · 계획 ${dgpNum(st.plan)}${dgpEsc(st.unit)}`:""} <span class="dgp-g">${dgpEsc(dgpGapText(st))}</span></div></div>`;
+}
+
 /* ===================================================== 학습 설계 — 연 · 월 · 주 (2026-12-17)
    연: 과목별 큰 틀(강사 · 커리 · 기간) → 월: 이달 목표 %와 주차 배분 → 주: 이번 주 목표 · 학생 체크 · 멘토 상담 → 일: 기존 주간 격자.
    자료 자리(새 컬렉션 없음 → Firestore 규칙 그대로):
@@ -6997,7 +7065,7 @@ function dgMonthHTML(sid,ym,ro){
   h+=`<div class="dg-gw"><table class="dg-mt"><thead><tr><th class="lb">커리</th><th class="pc">이달 목표</th>${W.map((w,i)=>`<th>${i+1}주 <small>${ttMD(w)}~</small></th>`).join("")}</tr></thead><tbody>`;
   A.forEach(t=>{
     const g=MG[t.id]||{};
-    h+=`<tr><td class="lb">${dgSubjChip(t.subj)} <b>${dgE(t.course)}</b><div class="dg-sub">${dgTrackName(t)} · ${dgPeriod(t)}</div></td>
+    h+=`<tr><td class="lb">${dgSubjChip(t.subj)} <b>${dgE(t.course)}</b><div class="dg-sub">${dgTrackName(t)} · ${dgPeriod(t)}</div>${(()=>{ const st=dgpStatus(t,d,dgProgOf(sid),mlToday()); return st?dgpBar(st):""; })()}</td>
       <td class="pc"><div class="dg-pct"><input type="number" min="0" max="100" step="5" data-mp="${t.id}" value="${g.pct??""}" ${ro?"disabled":""} placeholder="%"><span>%</span></div><textarea rows="2" data-mt="${t.id}" ${ro?"disabled":""} placeholder="예) 강기분 60%">${dgE(g.text||"")}</textarea></td>`;
     W.forEach(w=>{ const wg=((((d.weeks||{})[w]||{}).goals)||{})[t.id]||{}; const m=dgMark(sid,w,t.id);
       h+=`<td><textarea rows="2" data-wt="${w}|${t.id}" ${ro?"disabled":""} placeholder="이 주 목표">${dgE(wg.text||"")}</textarea><div class="dg-wfoot"><input type="number" min="0" max="100" step="5" data-wp="${w}|${t.id}" value="${wg.pct??""}" ${ro?"disabled":""} placeholder="누적%"><span>%</span>${m?dgMarkTag(m):""}</div></td>`; });
@@ -7021,7 +7089,7 @@ function dgWeekHTML(sid,w,ro){
     A.forEach(t=>{ const g=WG[t.id]||{}, mg=(((d.months||{})[ym]||{}).goals||{})[t.id]||{}, m=dgMark(sid,w,t.id);
       h+=`<div class="dg-wr"><div class="l">${dgSubjChip(t.subj)} <b>${dgE(t.course)}</b><div class="dg-sub">${dgTrackName(t)}${mg.pct!=null&&mg.pct!==""?` · 이달 목표 ${dgE(mg.pct)}%`:""}${mg.text?` · ${dgE(mg.text)}`:""}</div></div>
         <div class="m"><input data-wt="${w}|${t.id}" value="${dgE(g.text||"")}" ${ro?"disabled":""} placeholder="이 주 목표 (예: 강기분 1–10강)"><div class="dg-pct sm"><input type="number" min="0" max="100" step="5" data-wp="${w}|${t.id}" value="${g.pct??""}" ${ro?"disabled":""} placeholder="누적%"><span>%</span></div></div>
-        <div class="r">${dgMarkTag(m)}</div></div>`; });
+        <div class="r">${dgMarkTag(m)}</div>${dgProgRow(sid,d,t,w,ro)}</div>`; });
     h+=`</div><div class="dg-legend">요일별로 언제 · 얼마나 할지는 아래 주간 시간표 칸에 적습니다(«편집»). 학생은 학생 앱 «스케줄»에서 이 목표마다 끝냈다 · 조금 했다 · 못 했다를 남깁니다.</div>`;
   }
   h+=`</div>`;
@@ -7039,6 +7107,12 @@ function dgWeekHTML(sid,w,ro){
       <label class="w">다음 주 조정 <small>무엇을 더 · 덜 할지</small><textarea id="dgC_next" rows="2" ${ro?"disabled":""}>${dgE(C.next||"")}</textarea></label>
     </div></div>`;
   return h;
+}
+function dgProgRow(sid,d,t,w,ro){
+  const st=dgpStatus(t,d,dgProgOf(sid),mlToday());
+  if(!st) return `<div class="dg-pr">${ro?"":`<button type="button" class="dg-link" data-tk="${t.id}">총 분량 적기</button> <small>— 적으면 계획 대비 진도가 섭니다</small>`}</div>`;
+  const mine=(dgProgOf(sid)[w]||{})[t.id];
+  return `<div class="dg-pr">${dgpBar(st)}${ro?"":`<label class="dg-pin">${w===mlMonday(mlToday())?"지금":"이 주"} 몇 ${dgE(st.unit)}까지 <input type="number" min="0" max="${st.total}" data-pg="${w}|${t.id}" value="${mine??""}" placeholder="${st.actual!=null?dgpNum(st.actual):""}"></label>`}</div>`;
 }
 /* ===== 일 ===== */
 function dgDayHTML(sid,ds){
@@ -7067,6 +7141,10 @@ function dgBind(sid,ds,view,ro){
     dgReadWeeks(box,d);
     dgSave(sid,d,`${+ym.slice(5)}월 목표 저장됨`);
   };
+  box.querySelectorAll("[data-pg]").forEach(e=>e.onchange=()=>{ const [w,tid]=e.dataset.pg.split("|"), v=e.value.trim(); if(v==="") return; const n=Math.max(0,Math.round(+v)); if(!isFinite(n)) return; dgSetProg(sid,w,tid,n);
+    /* 막대만 그 자리에서 고친다 — 화면 전체를 다시 그리면 아직 저장 안 한 주간 목표 글이 지워진다 */
+    const d=(S.designs||{})[sid], t=d&&(d.tracks||[]).find(x=>x.id===tid), st=t&&dgpStatus(t,d,dgProgOf(sid),mlToday()), old=e.closest(".dg-pr")&&e.closest(".dg-pr").querySelector(".dgp");
+    if(st&&old) old.outerHTML=dgpBar(st); });
   const ws=$("dgWSave"); if(ws) ws.onclick=()=>{ const d=dgGet(sid); d.weeks=d.weeks||{}; dgReadWeeks(box,d); dgSave(sid,d,"이번 주 목표 저장됨"); };
   const cs=$("dgCSave"); if(cs) cs.onclick=()=>{
     const w=mlMonday(ds); const c={}; ["check","study","worry","direction","next"].forEach(k=>c[k]=($("dgC_"+k).value||"").trim());
@@ -7262,6 +7340,7 @@ function dgEditTrack(sid,id){
   m.querySelector(".dg-mbody").innerHTML=`<label>커리 이름</label><input id="dgEc" value="${dgE(t.course)}">
     <div class="r2"><div><label>단계</label><select id="dgEs">${DG_STAGES.map(s=>`<option${s===t.stage?" selected":""}>${s}</option>`).join("")}</select></div><div><label>영역</label><input id="dgEa" value="${dgE(t.area||"")}" placeholder="(전체)"></div></div>
     <div class="r2"><div><label>시작</label><select id="dgEf">${dgMonOpts(d,t.from)}</select></div><div><label>끝</label><select id="dgEt">${dgMonOpts(d,t.to)}</select></div></div>
+    <div class="r2"><div><label>총 분량 <small>(진도 셈 — 비우면 셈하지 않음)</small></label><input id="dgEtot" type="number" min="1" value="${t.total||""}" placeholder="예) 40"></div><div><label>단위</label><select id="dgEu">${DGP_UNITS.map(u=>`<option${u===(t.unit||"강")?" selected":""}>${u}</option>`).join("")}</select></div></div>
     <label>소개 (학생 앱에도 보입니다)</label><textarea id="dgEd" rows="2">${dgE(t.desc||"")}</textarea>
     <label>메모</label><input id="dgEn" value="${dgE(t.note||"")}">`;
   m.querySelector(".dg-mleft").innerHTML=`<button class="btn danger sm" type="button" id="dgEx">이 커리 빼기</button>`;
@@ -7272,7 +7351,42 @@ function dgEditTrack(sid,id){
   m.querySelector('[data-k="ok"]').onclick=()=>{
     const f=m.querySelector("#dgEf").value, to=m.querySelector("#dgEt").value; if(to<f) return alert("끝 달이 시작 달보다 앞입니다.");
     Object.assign(t,{course:m.querySelector("#dgEc").value.trim()||t.course,stage:m.querySelector("#dgEs").value,area:m.querySelector("#dgEa").value.trim(),from:f,to,desc:m.querySelector("#dgEd").value.trim(),note:m.querySelector("#dgEn").value.trim()});
+    { const tv=+m.querySelector("#dgEtot").value; if(tv>0){ t.total=Math.round(tv); t.unit=m.querySelector("#dgEu").value; } else { delete t.total; delete t.unit; } }
     m.remove(); dgSave(sid,d,"커리 고침"); };
+}
+/* ── 경보: 원장 «오늘 · 먼저 볼 학생»과 멘토 «내 학생»에 (tdSignals 끝에서 부름) ──
+   ① 지난주 목표를 하나도 체크 안 함 ② 같은 커리 2주 연속 «못 했다» ③ 계획보다 2주 이상 늦음 ④ 진도 기록 없음(시작 2주 지남) ⑤ 이번 주 목표 없음(화요일부터) */
+function dgProgOf(sid){ return ((S.dgProg||{})[sid])||{}; }
+function dgSignals(s,key){
+  const d=(S.designs||{})[s.id]; if(!d||!(d.tracks||[]).length) return [];
+  const out=[], mon=mlMonday(key), pw=ttAdd(mon,-7), ppw=ttAdd(mon,-14), ym=key.slice(0,7), dow=(new Date(key+"T00:00").getDay()+6)%7;
+  const T=d.tracks||[], nm=id=>{ const t=T.find(x=>x.id===id); return t?t.course:""; };
+  const PG=((d.weeks||{})[pw]||{}).goals||{}, pg=Object.keys(PG).filter(id=>(PG[id]||{}).text&&T.some(t=>t.id===id));
+  if(pg.length&&!pg.some(id=>dgMark(s.id,pw,id))) out.push({c:"gold",w:2,t:"주간 목표 체크 안 함",why:`지난주(${ttMD(pw)}~) 학습 설계 목표 <b>${pg.length}개</b> 가운데 학생 체크 <b>0개</b>.`});
+  const PPG=((d.weeks||{})[ppw]||{}).goals||{};
+  const mm=pg.filter(id=>(PPG[id]||{}).text&&dgMark(s.id,pw,id)==="miss"&&dgMark(s.id,ppw,id)==="miss");
+  if(mm.length) out.push({c:"gold",w:2,t:"2주 연속 «못 했다»",why:`${mm.map(id=>`<b>${dgE(nm(id))}</b>`).join(", ")} — 두 주 내리 «못 했다». 목표 양이나 커리를 다시 볼 때.`});
+  const P=dgProgOf(s.id), late=[], none=[];
+  T.forEach(t=>{ if(!t.from||t.from>ym) return; const st=dgpStatus(t,d,P,key); if(!st) return;
+    if(st.actual==null){ if(st.started&&ttAdd(t.from+"-01",14)<=key&&t.to>=ym) none.push(t); return; }
+    if(st.actual<st.total&&st.gapW!=null&&st.gapW>=2) late.push({t,st}); });
+  if(late.length) out.push({c:"gold",w:2,t:`계획보다 늦음 ${late.length}`,why:late.map(x=>`<b>${dgE(x.t.course)}</b> ${dgpNum(x.st.actual)}/${dgpNum(x.st.total)}${dgE(x.st.unit)} · 계획 ${dgpNum(x.st.plan)} — ${dgpNum(x.st.gapW)}주 늦음`).join("<br>")});
+  if(none.length) out.push({c:"navy",w:1,t:"진도 기록 없음",why:`총 분량을 적은 커리 ${none.map(t=>`<b>${dgE(t.course)}</b>`).join(", ")} — 학생이 «지금 몇 강까지»를 아직 적지 않았습니다.`});
+  if(dow>=1&&dgActive(d,ym).length&&!Object.keys(((d.weeks||{})[mon]||{}).goals||{}).length) out.push({c:"navy",w:1,t:"이번 주 목표 없음",why:`이번 달 커리 ${dgActive(d,ym).length}개가 있는데 이번 주 목표를 아직 정하지 않았습니다(학습 설계 «월» 화면).`});
+  return out;
+}
+/* 멘토 «내 학생» 표의 칸 */
+function dgMineCell(sid,mon){
+  const d=(S.designs||{})[sid]; if(!d||!(d.tracks||[]).length) return `<td><span style="color:#A0A6B1;font-size:12.5px">설계 없음</span></td>`;
+  const pw=ttAdd(mon,-7), PG=((d.weeks||{})[pw]||{}).goals||{}, ids=Object.keys(PG).filter(id=>(PG[id]||{}).text);
+  const ck=ids.filter(id=>dgMark(sid,pw,id)).length, now=Object.keys(((d.weeks||{})[mon]||{}).goals||{}).length;
+  const key=mlToday(), late=(d.tracks||[]).filter(t=>{ const st=dgpStatus(t,d,dgProgOf(sid),key); return st&&st.actual!=null&&st.actual<st.total&&st.gapW!=null&&st.gapW>=2; }).length;
+  return `<td style="white-space:nowrap">${ids.length?`<span class="sg ${ck?ck<ids.length?"navy":"green":"gold"}" title="지난주 목표 체크">지난주 ${ck}/${ids.length}</span>`:""}${now?"":` <span class="sg navy" title="이번 주 목표">이번 주 없음</span>`}${late?` <span class="sg gold">늦음 ${late}</span>`:""}</td>`;
+}
+/* 직원이 진도를 대신 적을 때 — 학생과 같은 자리(progress/{sid__월요일}.dgp) */
+function dgSetProg(sid,w,tid,n){
+  S.dgProg=S.dgProg||{}; const P=(S.dgProg[sid]=S.dgProg[sid]||{}); P[w]=Object.assign({},P[w]||{},{[tid]:n});
+  if(db) db.collection("progress").doc(sid+"__"+w).set({sid,week:w,dgp:{[tid]:n}},{merge:true}).then(()=>toast("진도 저장됨")).catch(fbErr); else toast("진도 저장됨");
 }
 /* ── 월말 리포트: 이달 학습 설계 (목표 · 주차 · 학생 체크) — 상담 내용은 넣지 않는다 ── */
 function dgReportBlock(sid,month,repSec){

@@ -395,6 +395,32 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
 .dgs-yr li.now{border-left-color:var(--gold)}
 .dgs-yr li.past{opacity:.55}
 .dgs-now{font-size:10.5px;font-weight:800;color:#fff;background:var(--gold);border-radius:4px;padding:1px 5px}
+/* «오늘» 첫 화면 카드 · 진도 (2단계) */
+.dgs-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dgs-top h2 small{font-size:12px;font-weight:600;color:var(--muted);margin-left:6px}
+.dgs-dd{font-size:12px;font-weight:900;color:#fff;background:var(--ink);border-radius:999px;padding:3px 10px;letter-spacing:.02em}
+.dgs-sum{font-size:13px;color:var(--ink);background:#F3F5F9;border-radius:8px;padding:8px 10px;margin:8px 0 10px;line-height:1.5}
+.dgs-sum.warn{background:#FCF4E4;color:#7F5C12}
+.dgs-row .sub small{font-weight:600;color:var(--muted);margin-left:2px}
+.dgs-ng{color:var(--muted);font-weight:600}
+.dgs-in{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.dgs-in input{width:76px;padding:6px 8px;font-size:15px;font-weight:800;text-align:right;border:1.5px solid var(--line);border-radius:8px}
+.dgs-in span{font-weight:700}
+.dgs-more{display:block;width:100%;margin-top:10px;background:none;border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;font-size:13px;font-weight:800;color:var(--ink);cursor:pointer}
+.dgs-pg{color:var(--ink)!important;font-weight:800}
+/* 진도 막대 (직원 · 학생 공통) */
+.dgp{margin-top:6px}
+.dgp-bar{position:relative;height:8px;background:#EEF0F4;border-radius:5px;overflow:visible}
+.dgp-bar i{display:block;height:100%;border-radius:5px;background:#16294A}
+.dgp-bar em{position:absolute;top:-3px;width:2px;height:14px;background:#B23F2A;border-radius:1px;transform:translateX(-1px)}
+.dgp-t{font-size:12px;color:#5E6673;margin-top:4px;font-variant-numeric:tabular-nums}
+.dgp-t b{color:#16294A;font-size:13px}
+.dgp-g{font-weight:800;margin-left:2px}
+.dgp.late .dgp-g{color:#9A6B0A}.dgp.late .dgp-bar i{background:#C8921E}
+.dgp.late2 .dgp-g{color:#B23F2A}.dgp.late2 .dgp-bar i{background:#B23F2A}
+.dgp.ahead .dgp-g,.dgp.done .dgp-g{color:#0E7A5F}.dgp.done .dgp-bar i{background:#0E7A5F}
+.dgp.ok .dgp-g{color:#2E4A8B}
+.dgp.none .dgp-g{color:#9AA3B2}.dgp.wait .dgp-g{color:#9AA3B2}
 </style>
 </head>
 <body>
@@ -492,6 +518,7 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
       <div class="eyebrow">TODAY</div>
       <div class="stat-grid" id="tdStats"></div>
     </div>
+    <div class="card dgs-td" id="dgTdCard" hidden></div>
     <div class="card">
       <div class="eyebrow">TODAY'S PLAN</div>
       <h2>오늘 할 일</h2>
@@ -575,7 +602,7 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
     <div class="card" id="dgStuCard" style="display:none">
       <div class="eyebrow">STUDY DESIGN</div>
       <h2>나의 학습 설계</h2>
-      <div class="hint">멘토 선생님과 정한 한 해 커리 · 이달 목표 · 이번 주 목표입니다. 이번 주 목표마다 끝냈다 · 조금 했다 · 못 했다를 남기면 선생님 화면에 바로 보입니다.</div>
+      <div class="hint">멘토 선생님과 정한 한 해 커리 · 이달 목표 · 이번 주 목표입니다. 이번 주 목표마다 끝냈다 · 조금 했다 · 못 했다를 남기고, 커리마다 «지금 몇 강까지»를 적으면 계획과 견준 진도가 선생님 화면에 바로 보입니다.</div>
       <div id="dgStu"></div>
     </div>
     <div class="card">
@@ -825,10 +852,10 @@ function subscribe(){
   }, fbErr);
   db.collection("progress").where("sid","==",SID).onSnapshot(sn=>{
     /* ★ v2.9 — 한 주 문서에 done(끝냈다) · part(조금 했다) · miss(못 했다). «한마디»는 같은 모음에 kind:"talk" · ym 으로 둔다(규칙 변경 없이 학생이 쓸 수 있는 자리). */
-    const m={},pp={},pm={},tk={}; sn.forEach(d=>{ const x=d.data();
+    const m={},pp={},pm={},tk={},dp={}; sn.forEach(d=>{ const x=d.data();
       if(x.kind==="talk"&&x.ym){ tk[x.ym]={text:x.text||"",at:x.at||""}; return; }
-      if(x.week){ m[x.week]=x.done||[]; pp[x.week]=x.part||[]; pm[x.week]=x.miss||[]; } });
-    S.progress=m; S.progressPart=pp; S.progressMiss=pm; S.talk=tk; renderAll(); talkRender();
+      if(x.week){ m[x.week]=x.done||[]; pp[x.week]=x.part||[]; pm[x.week]=x.miss||[]; dp[x.week]=x.dgp||{}; } });
+    S.progress=m; S.progressPart=pp; S.progressMiss=pm; S.talk=tk; S.dgProg=dp; renderAll(); talkRender();
   }, fbErr);
   qaSub();
   tmSub(); ipsiLoad();   // ★ 2026-12-15 — 타이머가 학습관으로 돌아왔다(재는 중인 것은 studytimer, 잰 시간은 입시앱 공부 기록)
@@ -883,6 +910,7 @@ function totalMin(l){ return (Number(l.studyMin)||0)+extMin(l); }
 
 /* ── 오늘 ── */
 function renderToday(){
+  try{ dgsTodayRender(); }catch(e){ console.error(e); }
   const _cm=curMonth||todayISO().slice(0,7);
   const _ov=(S.monthlyoverall||{})[_cm]||null;
   const _ovEl=$("tdOverall");
@@ -962,7 +990,7 @@ function setMark(week,key,m){
   const done=out(S.progress[week]), part=out(S.progressPart[week]), miss=out(S.progressMiss[week]);
   if(m==="done")done.push(key); if(m==="part")part.push(key); if(m==="miss")miss.push(key);
   S.progress[week]=done; S.progressPart[week]=part; S.progressMiss[week]=miss;
-  db.collection("progress").doc(SID+"__"+week).set({sid:SID,week,done,part,miss})
+  db.collection("progress").doc(SID+"__"+week).set({sid:SID,week,done,part,miss},{merge:true}) /* ★ merge — 같은 문서의 진도(dgp)를 지우지 않게 */
     .then(()=>toast(m==="done"?"끝냈다":m==="part"?"조금 했다":m==="miss"?"못 했다 — 기록해 둘게요":"기록 지움")).catch(fbErr);
   renderToday(); renderSched();
 }
@@ -1705,38 +1733,122 @@ function qaInitS(){
 qaInitS();
 </script>
 <script>
+/* ===================================================== 학습 설계 — 진도 셈 (직원 · 학생 앱 공통, 2026-12-17)
+   · 커리마다 총 분량 t.total(숫자)과 단위 t.unit(강 · 쪽 · 회 …)을 멘토가 적는다(roadmaps/{sid}.design).
+   · 실제 진도는 «지금 몇 강까지» 누적 숫자 — progress/{sid__월요일}.dgp = {tid: n}. 학생 · 직원 둘 다 적을 수 있다(merge).
+   · 계획 진도: 멘토가 주간 목표에 «누적 %»를 적었으면 그것, 없으면 커리 기간(시작 달 1일 ~ 끝 달 말일)에 고르게 나눈 값.
+   · 견주는 때는 «지난 일요일» — 주 중간에 늦었다고 잡지 않는다. 실제 진도는 이번 주에 적은 것까지 본다. */
+const DGP_UNITS=["강","쪽","회","권","단원","문항"];
+function dgpYmd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function dgpMon(iso){ const d=new Date(iso+"T00:00"); d.setDate(d.getDate()-((d.getDay()+6)%7)); return dgpYmd(d); }
+function dgpAdd(iso,n){ const d=new Date(iso+"T00:00"); d.setDate(d.getDate()+n); return dgpYmd(d); }
+function dgpEsc(s){ return (s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function dgpSpan(t){ const e=new Date(+t.to.slice(0,4),+t.to.slice(5,7),0); return [t.from+"-01",dgpYmd(e)]; }
+/* P = {월요일:{tid:n}} — upto(월요일)까지 가장 늦게 적은 값 */
+function dgpActual(t,P,upto){ let v=null,bw=""; Object.keys(P||{}).forEach(w=>{ if(w>upto) return; const x=(P[w]||{})[t.id]; if(x!=null&&x!==""&&w>=bw){ bw=w; v=+x; } }); return v==null?null:{n:v,w:bw}; }
+function dgpPlan(t,d,asOf){
+  const T=+t.total; if(!(T>0)||!t.from||!t.to) return null;
+  let pw="",pct=null; Object.entries((d&&d.weeks)||{}).forEach(([w,o])=>{ const g=(((o||{}).goals)||{})[t.id]; if(g&&g.pct!=null&&g.pct!==""&&dgpAdd(w,6)<=asOf&&w>pw){ pw=w; pct=+g.pct; } });
+  const [a,b]=dgpSpan(t), ta=new Date(a+"T00:00").getTime(), tb=new Date(b+"T23:59:59").getTime(), tn=new Date(asOf+"T23:59:59").getTime();
+  const lin= tn<=ta?0 : tn>=tb?T : T*(tn-ta)/(tb-ta);
+  const perWeek=T/Math.max(1,(tb-ta)/(7*864e5));
+  return {n:Math.round((pct!=null?T*pct/100:lin)*10)/10, perWeek, by:pct!=null?"주간 목표 %":"기간에 고르게", started:tn>ta};
+}
+/* 한 커리의 진도 상태 — total 이 없으면 null */
+function dgpStatus(t,d,P,today){
+  const T=+t.total; if(!(T>0)) return null;
+  const mon=dgpMon(today), asOf=dgpAdd(mon,-1), pl=dgpPlan(t,d,asOf), ac=dgpActual(t,P,mon);
+  const st={total:T,unit:t.unit||"강",plan:pl?pl.n:null,by:pl?pl.by:"",started:!!(pl&&pl.started),actual:ac?ac.n:null,aw:ac?ac.w:"",gapW:null};
+  if(pl&&ac&&pl.perWeek>0) st.gapW=Math.round((pl.n-ac.n)/pl.perWeek*10)/10;
+  return st;
+}
+function dgpNum(x){ return Math.round(x*10)%10?(Math.round(x*10)/10).toFixed(1):String(Math.round(x)); }
+function dgpGapText(st){
+  if(!st) return "";
+  if(st.actual==null) return st.started?"진도 기록 없음":"아직 시작 전";
+  if(st.actual>=st.total) return "완주";
+  if(st.gapW==null) return "";
+  if(st.gapW>=1) return `계획보다 ${dgpNum(st.gapW)}주 늦음`;
+  if(st.gapW<=-1) return `계획보다 ${dgpNum(-st.gapW)}주 앞섬`;
+  return "계획대로";
+}
+function dgpCls(st){ if(!st||st.actual==null) return st&&st.started?"none":"wait"; if(st.actual>=st.total) return "done"; if(st.gapW!=null&&st.gapW>=2) return "late2"; if(st.gapW!=null&&st.gapW>=1) return "late"; if(st.gapW!=null&&st.gapW<=-1) return "ahead"; return "ok"; }
+/* 막대: 진한 칸 = 실제, 세로 금 = 계획 */
+function dgpBar(st){
+  if(!st) return "";
+  const a=st.actual!=null?Math.min(100,st.actual/st.total*100):0, p=st.plan!=null?Math.min(100,st.plan/st.total*100):null;
+  return `<div class="dgp ${dgpCls(st)}"><div class="dgp-bar"><i style="width:${a}%"></i>${p!=null&&st.started?`<em style="left:${p}%" title="계획 ${dgpNum(st.plan)}${dgpEsc(st.unit)} (${dgpEsc(st.by)})"></em>`:""}</div>
+    <div class="dgp-t"><b>${st.actual!=null?dgpNum(st.actual):"–"}</b>/${dgpNum(st.total)}${dgpEsc(st.unit)}${st.plan!=null&&st.started?` · 계획 ${dgpNum(st.plan)}${dgpEsc(st.unit)}`:""} <span class="dgp-g">${dgpEsc(dgpGapText(st))}</span></div></div>`;
+}
+
 /* ===================================================== 나의 학습 설계 (2026-12-17)
-   roadmaps/{SID}.design 을 읽기만 한다. 이번 주 목표에 남기는 3택 표시는 progress/{SID__월요일} 에 "d:{tid}" 키로 — 기존 할 일 체크와 같은 문서. */
+   roadmaps/{SID}.design 을 읽기만 한다. 학생이 쓰는 것은 progress/{SID__월요일} 하나:
+   · 이번 주 목표 3택 — done/part/miss 에 "d:{tid}"(기존 할 일 체크와 같은 줄)
+   · 진도 «지금 몇 강까지» — dgp:{tid:n} (merge 로 적어 3택 줄을 지우지 않는다)
+   ★ 2단계(같은 날): «오늘» 첫 화면에 «이번 주 목표» 카드 — 체크 · 진도 · 지난주 남은 체크 · 수능 D-day */
 const DGS_COL={"국어":"#B23F2A","수학":"#1F4FA3","영어":"#0E7A5F","한국사":"#7A5A12","통합사회":"#6B3FA0","통합과학":"#0F6F86"};
+const DGS_ORDER=["국어","수학","영어","한국사","통합사회","통합과학"];
+const DGS_SUNEUNG={2026:"2026-11-19",2027:"2027-11-18"};
 const dgsMon=ym=>(+ym.slice(5))+"월";
 function dgsPeriod(t){ return t.from===t.to? dgsMon(t.from) : `${dgsMon(t.from)}–${dgsMon(t.to)}`; }
 function dgsChip(s){ return `<span class="dgs-sj" style="--c:${DGS_COL[s]||"#5E6673"}">${esc(s)}</span>`; }
-function dgsActive(d,ym){ return (d.tracks||[]).filter(t=>t.from&&t.to&&t.from<=ym&&ym<=t.to); }
+function dgsActive(d,ym){ return (d.tracks||[]).filter(t=>t.from&&t.to&&t.from<=ym&&ym<=t.to).sort((a,b)=>{ const x=DGS_ORDER.indexOf(a.subj),y=DGS_ORDER.indexOf(b.subj); return (x<0?99:x)-(y<0?99:y)||(a.from<b.from?-1:1); }); }
+const DGS_MK=[["done","끝냈다"],["part","조금 했다"],["miss","못 했다"]];
+function dgsMk3(w,tid){ const k="d:"+tid, st=markOf(w,k);
+  return `<span class="mk3" role="group" aria-label="이번 주 목표 기록">${DGS_MK.map(([m,l])=>`<button type="button" class="${m}${st===m?" on":""}" data-dk="${k}" data-dw="${w}" data-dm="${m}">${l}</button>`).join("")}</span>`; }
+/* 한 커리 줄 — 이번 주 목표(있으면 3택) + 진도(총 분량이 있으면 막대와 «지금 몇 까지» 칸) */
+function dgsRow(d,t,w){
+  const g=((((d.weeks||{})[w]||{}).goals)||{})[t.id]||{}, st=dgpStatus(t,d,S.dgProg||{},todayISO()), mk=g.text?markOf(w,"d:"+t.id):"";
+  return `<div class="titem dgs-row${mk?" "+mk:""}"><span class="tx"><span class="sub">${dgsChip(t.subj)} ${esc(t.course)} <small>${esc(t.teacher||"")}</small></span>
+    ${g.text?`<span class="bd">${esc(g.text)}${g.pct!=null&&g.pct!==""?` <b class="dgs-pc">누적 ${esc(g.pct)}%까지</b>`:""}</span>${dgsMk3(w,t.id)}`:`<span class="bd dgs-ng">이번 주 목표 없음 — 멘토 선생님이 정하면 섭니다</span>`}
+    ${st?`${dgpBar(st)}<label class="dgs-in">지금 몇 ${esc(st.unit)}까지? <input type="number" inputmode="numeric" min="0" max="${st.total}" step="1" data-dp="${t.id}" data-dpw="${monday(todayISO())}" value="${st.actual!=null&&st.aw===monday(todayISO())?st.actual:""}" placeholder="${st.actual!=null?dgpNum(st.actual):"0"}"><span>/ ${dgpNum(st.total)}${esc(st.unit)}</span></label>`:""}</span></div>`;
+}
+function dgsBind(box){
+  box.querySelectorAll("[data-dk]").forEach(b=>b.onclick=()=>{ const cur=markOf(b.dataset.dw,b.dataset.dk); setMark(b.dataset.dw,b.dataset.dk,cur===b.dataset.dm?"":b.dataset.dm); });
+  box.querySelectorAll("[data-dp]").forEach(inp=>inp.onchange=()=>{ const v=inp.value.trim(); if(v==="") return; const n=Math.max(0,Math.min(+inp.max||1e6,Math.round(+v))); if(!isFinite(n)) return;
+    const w=inp.dataset.dpw, tid=inp.dataset.dp; S.dgProg=S.dgProg||{}; S.dgProg[w]=Object.assign({},S.dgProg[w]||{},{[tid]:n});
+    db.collection("progress").doc(SID+"__"+w).set({sid:SID,week:w,dgp:{[tid]:n}},{merge:true}).then(()=>toast(`진도 ${n} 저장 — 선생님 화면에 바로 보여요`)).catch(fbErr);
+    renderToday(); renderSched(); });
+}
+/* ── «오늘» 첫 화면 카드 ── */
+function dgsTodayRender(){
+  const card=$("dgTdCard"); if(!card) return;
+  const d=S.design; if(!d||!(d.tracks||[]).length){ card.hidden=true; card.innerHTML=""; return; }
+  const today=todayISO(), w=monday(today), ym=today.slice(0,7), dow=(new Date(today+"T00:00").getDay()+6)%7; // 0=월
+  const A=dgsActive(d,ym), WG=((d.weeks||{})[w]||{}).goals||{};
+  const goals=A.filter(t=>(WG[t.id]||{}).text), done=goals.filter(t=>markOf(w,"d:"+t.id)).length, left=goals.length-done;
+  const pw=dgpAdd(w,-7), PG=((d.weeks||{})[pw]||{}).goals||{};
+  const pl=Object.keys(PG).map(id=>(d.tracks||[]).find(t=>t.id===id)).filter(t=>t&&(PG[t.id]||{}).text&&!markOf(pw,"d:"+t.id));
+  const sd=DGS_SUNEUNG[d.sy], dd=sd?Math.ceil((new Date(sd+"T00:00")-new Date(today+"T00:00"))/864e5):null;
+  const late=A.map(t=>({t,st:dgpStatus(t,d,S.dgProg||{},today)})).filter(x=>x.st&&x.st.gapW!=null&&x.st.gapW>=1&&x.st.actual<x.st.total);
+  let h=`<div class="eyebrow">THIS WEEK</div><div class="dgs-top"><h2>이번 주 목표 <small>${esc(weekLabel(w))}</small></h2>${dd!=null&&dd>=0?`<span class="dgs-dd">수능 D-${dd}</span>`:""}</div>`;
+  if(goals.length) h+=`<div class="dgs-sum${dow>=4&&left?" warn":""}">${left?`${goals.length}개 중 <b>${done}개</b> 체크 · ${dow>=4?`일요일까지 <b>${left}개</b> 남았어요`:`남은 ${left}개`}`:`이번 주 목표 <b>${goals.length}개</b>를 모두 체크했어요`}</div>`;
+  if(late.length) h+=`<div class="dgs-sum warn">${late.map(x=>`<b>${esc(x.t.course)}</b> ${esc(dgpGapText(x.st))}`).join(" · ")}</div>`;
+  if(pl.length&&dow<=1) h+=`<div class="dgs-h">지난주 목표 — 아직 체크 안 함 <small>${esc(weekLabel(pw))}</small></div>`+pl.map(t=>`<div class="titem"><span class="tx"><span class="sub">${dgsChip(t.subj)} ${esc(t.course)}</span><span class="bd">${esc(PG[t.id].text)}</span>${dgsMk3(pw,t.id)}</span></div>`).join("");
+  if(A.length){ if(pl.length&&dow<=1) h+=`<div class="dgs-h">이번 주</div>`; h+=A.map(t=>dgsRow(d,t,w)).join(""); }
+  else h+=`<div class="empty">이번 달에 걸친 커리가 없습니다.</div>`;
+  h+=`<button type="button" class="dgs-more" data-go-sched="1">한 해 학습 설계 전체 보기 →</button>`;
+  card.hidden=false; card.innerHTML=h; dgsBind(card);
+  const go=card.querySelector("[data-go-sched]"); if(go) go.onclick=()=>{ switchTab("sched"); };
+}
+/* ── «스케줄» 탭 카드 (주 넘기기 따라감) ── */
 function dgStuRender(){
   const card=$("dgStuCard"), box=$("dgStu"); if(!card||!box) return;
   const d=S.design; if(!d||!(d.tracks||[]).length){ card.style.display="none"; return; }
   card.style.display="";
   const w=curWeek||monday(todayISO()), ym=w.slice(0,7), now=todayISO().slice(0,7);
-  const A=dgsActive(d,ym), WG=((d.weeks||{})[w]||{}).goals||{}, MG=((d.months||{})[ym]||{}).goals||{};
-  const MK=[["done","끝냈다"],["part","조금 했다"],["miss","못 했다"]];
-  let h=`<div class="dgs-h">이번 주 목표 <small>${esc(weekLabel(w))}</small></div>`;
-  const wl=A.filter(t=>(WG[t.id]||{}).text);
-  h+= wl.length? wl.map(t=>{ const g=WG[t.id], k="d:"+t.id, st=markOf(w,k);
-      return `<div class="titem${st?" "+st:""}"><span class="tx"><span class="sub">${dgsChip(t.subj)} ${esc(t.course)}</span><span class="bd">${esc(g.text)}${g.pct!=null&&g.pct!==""?` <b class="dgs-pc">${esc(g.pct)}%까지</b>`:""}</span>
-        <span class="mk3" role="group" aria-label="이번 주 목표 기록">${MK.map(([m,l])=>`<button type="button" class="${m}${st===m?" on":""}" data-dk="${k}" data-dw="${w}" data-dm="${m}">${l}</button>`).join("")}</span></span></div>`; }).join("")
-    : `<div class="empty">이번 주 목표가 아직 없습니다 — 멘토 선생님이 정하면 여기 섭니다.</div>`;
+  const A=dgsActive(d,ym), MG=((d.months||{})[ym]||{}).goals||{};
+  let h=`<div class="dgs-h">이번 주 목표 · 진도 <small>${esc(weekLabel(w))}</small></div>`;
+  h+= A.length? A.map(t=>dgsRow(d,t,w)).join("") : `<div class="empty">이 주에 걸친 커리가 없습니다.</div>`;
   const ml=A.filter(t=>{ const g=MG[t.id]||{}; return g.text||(g.pct!=null&&g.pct!==""); });
   if(ml.length) h+=`<div class="dgs-h">${dgsMon(ym)} 목표</div><ul class="dgs-ul">${ml.map(t=>{ const g=MG[t.id]; return `<li>${dgsChip(t.subj)} <b>${esc(t.course)}</b> — ${esc(g.text||"")}${g.pct!=null&&g.pct!==""?` <b class="dgs-pc">${esc(g.pct)}%</b>`:""}</li>`; }).join("")}</ul>`;
-  // 연간 커리 — 과목별
-  const order=["국어","수학","영어","한국사","통합사회","통합과학"]; const by={};
-  (d.tracks||[]).forEach(t=>(by[t.subj]=by[t.subj]||[]).push(t));
-  const subs=Object.keys(by).sort((a,b)=>{ const x=order.indexOf(a),y=order.indexOf(b); return (x<0?99:x)-(y<0?99:y); });
+  const by={}; (d.tracks||[]).forEach(t=>(by[t.subj]=by[t.subj]||[]).push(t));
+  const subs=Object.keys(by).sort((a,b)=>{ const x=DGS_ORDER.indexOf(a),y=DGS_ORDER.indexOf(b); return (x<0?99:x)-(y<0?99:y); });
   h+=`<details class="dgs-yr"${A.length?"":" open"}><summary>한 해 커리 전체 보기 <small>${d.sy?`${d.sy}년 11월 수능까지`:""}</small></summary>`;
-  subs.forEach(s=>{ h+=`<div class="dgs-s">${dgsChip(s)}</div><ul class="dgs-ul">`+by[s].sort((a,b)=>a.from<b.from?-1:1).map(t=>{ const on=t.from<=now&&now<=t.to, past=t.to<now;
-      return `<li class="${on?"now":past?"past":""}"><span class="p">${dgsPeriod(t)}</span><b>${esc(t.course)}</b> <small>${esc(t.teacher||"")}</small>${on?' <span class="dgs-now">지금</span>':""}${t.desc?`<div class="ds">${esc(t.desc)}</div>`:""}</li>`; }).join("")+`</ul>`; });
+  subs.forEach(s=>{ h+=`<div class="dgs-s">${dgsChip(s)}</div><ul class="dgs-ul">`+by[s].sort((a,b)=>a.from<b.from?-1:1).map(t=>{ const on=t.from<=now&&now<=t.to, past=t.to<now, st=dgpStatus(t,d,S.dgProg||{},todayISO());
+      return `<li class="${on?"now":past?"past":""}"><span class="p">${dgsPeriod(t)}</span><b>${esc(t.course)}</b> <small>${esc(t.teacher||"")}</small>${on?' <span class="dgs-now">지금</span>':""}${st&&st.actual!=null?` <small class="dgs-pg">${dgpNum(st.actual)}/${dgpNum(st.total)}${esc(st.unit)}</small>`:""}${t.desc?`<div class="ds">${esc(t.desc)}</div>`:""}</li>`; }).join("")+`</ul>`; });
   h+=`</details>`;
-  box.innerHTML=h;
-  box.querySelectorAll("[data-dk]").forEach(b=>b.onclick=()=>{ const cur=markOf(b.dataset.dw,b.dataset.dk); setMark(b.dataset.dw,b.dataset.dk,cur===b.dataset.dm?"":b.dataset.dm); });
+  box.innerHTML=h; dgsBind(box);
 }
 
 </script>
