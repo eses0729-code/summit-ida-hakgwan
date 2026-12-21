@@ -421,6 +421,22 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
 .dgp.ahead .dgp-g,.dgp.done .dgp-g{color:#0E7A5F}.dgp.done .dgp-bar i{background:#0E7A5F}
 .dgp.ok .dgp-g{color:#2E4A8B}
 .dgp.none .dgp-g{color:#9AA3B2}.dgp.wait .dgp-g{color:#9AA3B2}
+  /* 2026-12-21 순공 잔디 */
+  .hg-jd{display:grid;gap:8px;max-width:440px}
+  .hg-dow,.hg-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .hg-dow span{font-size:11px;color:var(--muted);text-align:center;font-weight:600}
+  .hg-c{aspect-ratio:1;border-radius:7px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11.5px;font-weight:700;background:#F3F5F8}
+  .hg-c.pad{visibility:hidden}
+  .hg-c.abs{background:#F6E6E3;color:#A8372F}
+  .hg-c.fut{color:#C5CCD6;font-weight:500;background:transparent}
+  .hg-c.none{border:1px dashed #D0D6DF;color:#A0A6B1;font-weight:500;background:#fff}
+  .hg-c.today{box-shadow:0 0 0 2.5px #D9A033}
+  .hg-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted)}
+  .hg-lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  .hg-lg i.none{border:1px dashed #C5CCD6;background:#fff}
+  .hg-lg i.abs{background:#F6E6E3}
+  .hg-lg i.today{box-shadow:0 0 0 2px #D9A033;background:#fff}
+  .hg-sum{font-size:13px}
 </style>
 </head>
 <body>
@@ -589,6 +605,8 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
       <h2>이번 달 <select id="rcMonth" style="width:auto;padding:5px 9px;border:1px solid var(--line);border-radius:7px;font-size:14px;margin-left:6px"></select></h2>
       <div class="stat-grid" id="rcStats" style="margin-top:10px"></div>
       <div style="margin-top:18px">
+        <div style="font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:6px">공부한 날 · 순공 잔디</div>
+        <div id="rcJandi" style="margin-bottom:18px"></div>
         <div style="font-size:12px;font-weight:700;color:var(--ink-2);margin-bottom:4px">일자별 순공시간</div>
         <div class="bars" id="rcBars"></div>
         <div class="axis" id="rcAxis"></div>
@@ -997,6 +1015,21 @@ function setMark(week,key,m){
 function toggleDone(week,key,on){ setMark(week,key,on?"done":(markOf(week,key)==="done"?"":markOf(week,key))); }
 
 /* ── 내 기록 ── */
+/* ── 2026-12-21 순공 잔디(학생 본인) — 색: 남색 계단 + 금 강조 (index.html hgJandi 와 같은 규칙) ── */
+const ST_NAM=["#EEF2F8","#C5D3EA","#7F9BC8","#3E5F99","#16294A"];
+function stDay(k){ const l=S.logs[k]; if(!l||!l.status)return null; if(l.status==="결석")return 0; return totalMin(l); }
+function stStep(m,goal){ if(m==null)return -1; if(m===0)return 0; const r=m/(goal||480); return r>=1?4:r>=.75?3:r>=.5?2:1; }
+function stJandi(month,goal){
+  const [Y,M]=month.split("-").map(Number), dim=new Date(Y,M,0).getDate(), lead=(new Date(Y,M-1,1).getDay()+6)%7, today=todayISO();
+  let cells="",days=0,hit=0; for(let i=0;i<lead;i++)cells+=`<i class="hg-c pad"></i>`;
+  for(let d=1;d<=dim;d++){ const k=`${month}-${String(d).padStart(2,"0")}`, m=stDay(k), st=stStep(m,goal);
+    if(m){ days++; if(goal&&m>=goal)hit++; }
+    const 뒤=k>today, cls=뒤?" fut":st<0?" none":st===0?" abs":"";
+    cells+=`<i class="hg-c${cls}${k===today?" today":""}" style="${st>0&&!뒤?`background:${ST_NAM[st]};color:${st>=3?"#fff":"#16294A"}`:""}" title="${k.slice(5).replace("-","/")} ${뒤?"":m==null?"기록 없음":m===0?"결석":fmtShort(m)}">${d}</i>`; }
+  const lg=goal?["","목표의 절반 아래","절반~¾","¾~목표","목표 이상"]:["","4시간 아래","4~6시간","6~8시간","8시간 이상"];
+  return `<div class="hg-jd"><div class="hg-dow">${"월화수목금토일".split("").map(x=>`<span>${x}</span>`).join("")}</div><div class="hg-grid">${cells}</div>
+    <div class="hg-lg">${lg.slice(1).map((t,i)=>`<span><i style="background:${ST_NAM[i+1]}"></i>${t}</span>`).join("")}<span><i class="abs"></i>결석</span><span><i class="none"></i>기록 없음</span>${month===today.slice(0,7)?`<span><i class="today"></i>오늘</span>`:""}</div>
+    <div class="hg-sum">공부한 날 <b>${days}일</b>${goal?` · 목표 ${fmtShort(goal)}을 넘긴 날 <b>${hit}일</b>`:""}</div></div>`; }
 function renderRecord(){
   const dates=Object.keys(S.logs).sort();
   // 누적
@@ -1016,6 +1049,7 @@ function renderRecord(){
   $("rcMonth").onchange=()=>{ curMonth=$("rcMonth").value; renderRecord(); };
 
   const ml=dates.filter(d=>d.slice(0,7)===curMonth);
+  $("rcJandi").innerHTML=stJandi(curMonth,(ME&&+ME.goalDailyMin)||0);
   let tot=0,late=0,abs=0,early=0,pres=0,stayT=0,focusT=0;
   ml.forEach(d=>{ const l=S.logs[d]; tot+=totalMin(l);
     if(l.status==="지각")late++; if(l.status==="결석")abs++; if(l.status==="조퇴")early++;
