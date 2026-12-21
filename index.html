@@ -1369,6 +1369,29 @@ button.dg-mb:hover{outline:2px solid var(--c);outline-offset:0}
 .dgp.ahead .dgp-g,.dgp.done .dgp-g{color:#0E7A5F}.dgp.done .dgp-bar i{background:#0E7A5F}
 .dgp.ok .dgp-g{color:#2E4A8B}
 .dgp.none .dgp-g{color:#9AA3B2}.dgp.wait .dgp-g{color:#9AA3B2}
+
+  /* ★ 2026-12-21 순공 스파크라인 · 잔디(그림 색 D — 남색 계단 + 금 강조) */
+  .hg-sp{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+  .hg-sp svg{display:block}
+  .hg-sp b{font-size:12px;color:#16294A;font-variant-numeric:tabular-nums;font-weight:700}
+  .hg-sp-none{font-size:12px;color:#A0A6B1}
+  .hg-row{margin-top:6px}
+  .hg-jd{display:grid;gap:8px;max-width:440px}
+  .hg-dow,.hg-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .hg-dow span{font-size:11px;color:var(--muted);text-align:center;font-weight:600}
+  .hg-c{aspect-ratio:1;border-radius:7px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11.5px;font-weight:700;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .hg-c.pad{visibility:hidden}
+  .hg-c.abs{background:#F6E6E3;color:#A8372F}
+  .hg-c.fut{color:#C5CCD6;font-weight:500}
+  .hg-c.none{border:1px dashed #D0D6DF;color:#A0A6B1;font-weight:500;background:#fff}
+  .hg-c.today{box-shadow:0 0 0 2.5px #D9A033}
+  .hg-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted)}
+  .hg-lg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:4px;vertical-align:-1px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .hg-lg i.none{border:1px dashed #C5CCD6;background:#fff}
+  .hg-lg i.abs{background:#F6E6E3}
+  .hg-sp small{font-size:10.5px;color:var(--muted);margin-right:-3px}
+  .hg-lg i.today{box-shadow:0 0 0 2px #D9A033;background:#fff}
+  .hg-sum{font-size:13px;color:var(--text)}
 </style>
 </head>
 <body>
@@ -3833,6 +3856,10 @@ function renderAnalysis(){
      <div class="legend"><span><i style="background:var(--center)"></i>센터 순공</span>${sm.totalExt>0?'<span><i style="background:var(--ext)"></i>외부 학업(학원·보강)</span>':''}</div>
    </div>
 
+   <div class="card"><div class="sec-eyebrow">HEATMAP</div><h2>순공 잔디</h2>
+     <div class="hint">하루 학업시간(센터 순공 + 외부 학업)을 진하기로 칠했습니다. ${st.goalDailyMin?"단계는 목표 대비입니다.":"목표가 없어 시간으로 나눴습니다."} 금 테두리는 오늘입니다.</div>
+     ${hgJandi(sid,month,+st.goalDailyMin||0)}</div>
+
    <div class="grid g2">
      <div class="card"><div class="sec-eyebrow">WEEKLY</div><h2>주차별 학업량</h2><div class="hint">주차 = 월 내 7일 단위.</div><div class="wkbars">${wk}</div>
        <div class="note">추세: <span class="pill ${tcls==="up"?"p-ok":tcls==="down"?"p-alert":"p-neu"}">${trend}</span> — 주차 합계가 ${wkVals.length>=3?"단조 증가면 상승세, 단조 감소면 하락세, 그 외 변동":"3주 이상 데이터 필요"}.</div></div>
@@ -4124,6 +4151,9 @@ $("genReport").onclick=()=>{
       <div class="barlabels">${rLabs}</div>
     </div>
     <div class="legend"><span><i style="background:var(--center)"></i>센터 순공</span>${sm.totalExt>0?'<span><i style="background:var(--ext)"></i>외부 학업(학원·보강)</span>':''}<span><i style="background:var(--gold);height:2px;border-radius:0"></i>목표선</span></div>
+
+    ${repSec("공부한 날","이번 달 순공 잔디")}
+    <div style="margin:12px 0 6px">${hgJandi(sid,month,+st.goalDailyMin||0)}</div>
 
     <div style="display:flex;gap:26px;flex-wrap:wrap;margin-top:20px">
       <div style="flex:1;min-width:220px"><div class="rp-sub">주차별 학업량</div><div class="wkbars">${rWk}</div></div>
@@ -4775,6 +4805,31 @@ function tdWin(sid,key,from,to){ let study=0,stay=0,total=0,days=0;
   for(let i=from;i<=to;i++){ const l=tdLog(sid,tdShift(key,i)); if(!l||!l.status)continue; days++; if(l.status==="결석")continue;
     const st=tdStay(l); if(st>0){ stay+=st; study+=Math.min(+l.studyMin||0,st); } total+=(+l.studyMin||0)+tdExt(l); }
   return { days, study, stay, rate: stay>0?Math.round(study/stay*100):null, avgTotal: days?Math.round(total/days):null }; }
+/* ★ 2026-12-21 정리 그림 — 순공 스파크라인 · 순공 잔디(입시앱 세션 · 원장 «추천대로 진행»).
+   그림 색은 원장이 고른 «D · 남색 계단 + 금 강조»(입시앱 lib/chartColors 와 같은 값): 색은 «양»만 말하고, 금은 «여기를 보라»(목표선 · 오늘) 한 곳에만.
+   하루 학업시간 = 센터 순공 + 외부 학업(학원·보강) — tdWin 의 total 과 같은 셈. 결석은 0, 기록 없는 날은 비운다(0으로 그리지 않는다). */
+const HG_NAM=["#EEF2F8","#C5D3EA","#7F9BC8","#3E5F99","#16294A"], HG_GOLD="#D9A033";
+function hgDay(sid,key){ const l=tdLog(sid,key); if(!l||!l.status)return null; if(l.status==="결석")return 0; return (+l.studyMin||0)+tdExt(l); }
+function hgSpark(sid,key,n,goal){ n=n||14; const v=[]; for(let i=-n;i<=-1;i++)v.push(hgDay(sid,tdShift(key,i)));
+  const have=v.filter(x=>x!=null); if(have.length<2) return `<span class="hg-sp-none">기록 ${have.length}일</span>`;
+  const W=112,H=30,p=3, mx=Math.max(goal||0,...have,60); const x=i=>p+i*(W-2*p)/(n-1), y=m=>H-p-(m/mx)*(H-2*p);
+  let d="",on=false; v.forEach((m,i)=>{ if(m==null){on=false;return;} d+=(on?"L":"M")+x(i).toFixed(1)+","+y(m).toFixed(1); on=true; });
+  const li=v.map((m,i)=>m!=null?i:-1).filter(i=>i>=0).pop(), last=v[li];
+  const avg=Math.round(have.reduce((a,b)=>a+b,0)/have.length);
+  return `<span class="hg-sp" title="최근 ${n}일 하루 학업시간(센터 순공+외부 학업) — 기록 ${have.length}일 평균 ${fmtMinShort(avg)}${goal?` · 목표 ${fmtMinShort(goal)}(금 점선)`:""}"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${goal?`<line x1="${p}" x2="${W-p}" y1="${y(goal).toFixed(1)}" y2="${y(goal).toFixed(1)}" stroke="${HG_GOLD}" stroke-width="1.2" stroke-dasharray="3 3"/>`:""}<path d="${d}" fill="none" stroke="${HG_NAM[4]}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(li).toFixed(1)}" cy="${y(last).toFixed(1)}" r="2.8" fill="${HG_NAM[4]}"/></svg><small>평균</small><b>${fmtMinShort(avg)}</b></span>`; }
+function hgStep(m,goal){ if(m==null)return -1; if(m===0)return 0; const r=m/(goal||480); return r>=1?4:r>=.75?3:r>=.5?2:1; }
+function hgJandi(sid,month,goal){
+  const [Y,M]=month.split("-").map(Number), dim=new Date(Y,M,0).getDate(), lead=(new Date(Y,M-1,1).getDay()+6)%7, today=tdKey();
+  let cells="",days=0,hit=0; for(let i=0;i<lead;i++)cells+=`<i class="hg-c pad"></i>`;
+  for(let d=1;d<=dim;d++){ const k=`${month}-${String(d).padStart(2,"0")}`, m=hgDay(sid,k), st=hgStep(m,goal);
+    if(m) { days++; if(goal&&m>=goal)hit++; }
+    /* 결석은 «양»이 아니라 «상태»라 남색 계단에 넣지 않는다 — 앱의 결석 색(옅은 붉은 칸)으로. 오늘 뒤의 날은 비워 둔다. */
+    const 뒤=k>today, cls=뒤?" fut":st<0?" none":st===0?" abs":"";
+    cells+=`<i class="hg-c${cls}${k===today?" today":""}" style="${st>0&&!뒤?`background:${HG_NAM[st]};color:${st>=3?"#fff":"#16294A"}`:""}" title="${k.slice(5).replace("-","/")} ${뒤?"":m==null?"기록 없음":m===0?"결석":fmtMinShort(m)}">${d}</i>`; }
+  const lg=goal?["","목표의 절반 아래","절반~¾","¾~목표","목표 이상"]:["","4시간 아래","4~6시간","6~8시간","8시간 이상"];
+  return `<div class="hg-jd"><div class="hg-dow">${"월화수목금토일".split("").map(x=>`<span>${x}</span>`).join("")}</div><div class="hg-grid">${cells}</div>
+    <div class="hg-lg">${lg.slice(1).map((t,i)=>`<span><i style="background:${HG_NAM[i+1]}"></i>${t}</span>`).join("")}<span><i class="abs"></i>결석</span><span><i class="none"></i>기록 없음</span>${month===today.slice(0,7)?`<span><i class="today"></i>오늘</span>`:""}</div>
+    <div class="hg-sum">공부한 날 <b>${days}일</b>${goal?` · 목표 ${fmtMinShort(goal)}을 넘긴 날 <b>${hit}일</b>`:""}</div></div>`; }
 function tdLastMl(sid){ const ks=Object.keys((S.mentorlogs||{})[sid]||{}).sort(); return ks.length?ks[ks.length-1]:null; }
 
 function tdSignals(s,key){
@@ -4855,6 +4910,7 @@ function renderToday(){
       <div class="av">${tdAvatar(r.s.name)}</div>
       <div style="min-width:0;flex:1"><div class="who"><a href="#" data-open-sil="${r.s.id}" style="color:inherit;text-decoration:none">${esc(r.s.name)}</a><span>${esc(r.s.grade||"")}${r.s.mentorName?" · 메디컬 멘토 "+esc(r.s.mentorName):""}</span></div>
         <div class="chips">${r.sg.map(x=>`<span class="sg ${x.c}">${x.t}</span>`).join("")}</div>
+        <div class="hg-row">${hgSpark(r.s.id,key,14,+r.s.goalDailyMin||0)}</div>
         ${r.sg.map(x=>`<div class="why">${x.why}</div>`).join("")}</div>
       ${acked?`<div class="acts"><span class="sg green">✓ ${esc((acks[key+"__"+r.s.id]||{}).byName||"확인")}</span></div>`
              :`<div class="acts"><button class="btn sm" type="button" data-ack="${r.s.id}">${dsIc("ok")}확인</button><button class="btn sm ghost" type="button" data-fwd="${r.s.id}">메디컬 멘토에게</button></div>`}
@@ -4904,9 +4960,10 @@ function renderMine(){
       <div style="flex:1;min-width:0"><b>${esc(studentName(a.sid))}</b> — ${esc(a.note||(a.signals||[]).join(" · "))} <span style="color:var(--muted);font-size:12.5px">· ${tdMD(a.date)} ${esc(a.byName||"")}</span></div>
       <button class="btn sm ghost" type="button" data-seen="${id}">확인</button></div>`).join("");
 
-  $("mnTable").innerHTML=mine.length?`<table class="mine-tbl"><tr><th>학생</th><th>이번 주 일지</th><th style="text-align:right">순공률 7일</th><th style="text-align:right">목표 대비</th><th style="text-align:right">실행률</th><th>학습 설계</th><th></th></tr>
+  $("mnTable").innerHTML=mine.length?`<table class="mine-tbl"><tr><th>학생</th><th>순공 14일</th><th>이번 주 일지</th><th style="text-align:right">순공률 7일</th><th style="text-align:right">목표 대비</th><th style="text-align:right">실행률</th><th>학습 설계</th><th></th></tr>
     ${mine.map(s=>{ const has=!!(((S.mentorlogs||{})[s.id]||{})[mon]); const w=tdWin(s.id,key,-7,-1); const g=+s.goalDailyMin||0; const pct=(g&&w.avgTotal!=null&&w.days)?Math.round(w.avgTotal/g*100):null;
       return `<tr><td><b style="color:var(--ink);font-size:15px">${esc(s.name)}</b> <span style="color:var(--muted);font-size:12.5px">${esc(s.grade||"")}</span></td>
+        <td>${hgSpark(s.id,key,14,g)}</td>
         <td>${has?`<span class="sg green">✓ 작성</span>`:`<span class="sg navy">아직</span>`}</td>
         <td class="num" style="color:${w.rate!=null&&w.rate<TD_RULE.focusMin?"var(--red)":"var(--ink)"}">${w.rate!=null?w.rate+"%":`<span style="color:#A0A6B1;font-size:13px">기록 없음</span>`}</td>
         <td class="num" style="color:${pct!=null&&pct<TD_RULE.goalPct?"var(--gold)":"var(--ink)"}">${pct!=null?pct+"%":`<span style="color:#A0A6B1;font-size:13px">–</span>`}</td>
