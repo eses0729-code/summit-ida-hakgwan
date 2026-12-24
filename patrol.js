@@ -37,7 +37,7 @@ const today=()=>PT.list.filter(p=>p.date===tdKey()).sort((a,b)=>a.at-b.at);
 const doneToday=()=>today().filter(p=>p.done);
 const recOf=(p,sid)=>(p&&p.st||{})[sid]||null;
 const box=()=>$("ptBox");
-const isDir=()=>currentRole==="원장";
+/* 2026-12-25 원장 결정 — 순찰은 실장도 원장과 똑같이(촬영 설정·지우기·본 기록). 수납·직원 관리만 원장. */
 
 /* ---------- 1. 메뉴 · 구독 (index.html 의 함수를 감싼다) ---------- */
 TABS.push("patrol");
@@ -91,7 +91,7 @@ function render(){
   drawHome();
 }
 function drawHome(){
-  if(PT.norule){ box().innerHTML='<div class="pt-warn"><span><b>순찰 자료를 아직 열 수 없습니다.</b> 원장님이 Firebase 콘솔에 규칙 v3.4를 게시하면 바로 열립니다. 게시한 뒤 이 화면을 새로 고쳐 주세요.</span></div>'; return; }
+  if(PT.norule){ box().innerHTML='<div class="pt-warn"><span><b>순찰 자료를 아직 열 수 없습니다.</b> 원장님이 Firebase 콘솔에 규칙 v3.5를 게시하면 바로 열립니다. 게시한 뒤 이 화면을 새로 고쳐 주세요.</span></div>'; return; }
   const b=box(), c=conf(), T=doneToday(), last=T[T.length-1], now=new Date(), H=+hm(now.getTime()).slice(0,2), gap=Math.round(60/c.perHour);
   const byH={}; T.forEach(p=>{ const h=+p.hm.slice(0,2); byH[h]=(byH[h]||0)+1; });
   const mine=byH[H]||0, due=last?last.at+gap*6e4:0;
@@ -102,12 +102,12 @@ function drawHome(){
   <div class="pt-top"><div><div class="k">이번 시간 (${H}시)</div><div class="big">${mine}번<small>/ ${c.perHour}번 · 오늘 모두 ${T.length}번</small></div><p>${say}</p></div>
     <div class="pt-go"><button type="button" class="rec" id="ptRec" ${c.consent?"":"disabled"}><i></i>순찰 시작 · 촬영</button><button type="button" class="plain" id="ptPlain">찍지 않고 상태만 체크</button></div>
     <div class="pt-hours">${hrs}</div></div>
-  ${c.consent?"":`<div class="pt-warn"><span><b>촬영은 아직 잠겨 있습니다.</b> ${isDir()?"학생·보호자 동의를 받은 뒤 아래 «촬영 설정»에서 켜 주세요.":"원장님이 동의 확인을 켜면 열립니다."} 상태 체크는 지금도 됩니다.</span></div>`}
+  ${c.consent?"":`<div class="pt-warn"><span><b>촬영은 아직 잠겨 있습니다.</b> 학생·보호자 동의를 받은 뒤 아래 «촬영 설정»에서 켜 주세요. 상태 체크는 지금도 됩니다.</span></div>`}
   <div id="ptPend"></div>
   ${last?`<div class="card"><div class="card-h"><h2>지금 상황판</h2><span class="m">${last.hm} 순찰 · ${esc(last.byName||"")}</span></div>${board(last)}</div>`:""}
   <div class="card"><div class="card-h"><h2>오늘 흐름</h2><span class="m">학생마다 순찰 때 모습 · 칸을 누르면 메모</span></div>${matrix(T,R)}</div>
   <div class="card"><div class="card-h"><h2>순찰 기록</h2><span class="m">영상은 7일 동안 원장·실장만 봅니다</span></div>${logs()}</div>
-  ${isDir()?settings(c):""}`;
+  ${settings(c)}`;
   pend();
 }
 function board(p){
@@ -128,7 +128,7 @@ function matrix(T,R){
 function logs(){
   const L=PT.list.filter(p=>p.done).sort((a,b)=>b.at-a.at).slice(0,60); if(!L.length) return '<div class="empty">아직 순찰 기록이 없습니다.</div>';
   let d=""; return `<div class="pt-log">${L.map(p=>{ const h=p.date!==d?`<div class="pt-sec" style="margin:${d?16:0}px 0 0">${tdMD(p.date)}</div>`:""; d=p.date; const w=warnOf(p).length, n=Object.keys(p.st||{}).length;
-    return h+`<div class="pt-l"><div class="t">${p.hm}</div><div class="m"><b>${esc(p.byName||"")}</b> · ${n}명 체크${w?` · 살필 학생 <b>${w}명</b>`:""}${p.memo?`<br>${esc(p.memo)}`:""}</div><div class="v">${clips(p)}${isDir()?`<button class="btn sm ghost" type="button" data-pt-del="${p.id}" aria-label="${p.hm} 순찰 기록 지우기">지우기</button>`:""}</div></div>`; }).join("")}</div>`;
+    return h+`<div class="pt-l"><div class="t">${p.hm}</div><div class="m"><b>${esc(p.byName||"")}</b> · ${n}명 체크${w?` · 살필 학생 <b>${w}명</b>`:""}${p.memo?`<br>${esc(p.memo)}`:""}</div><div class="v">${clips(p)}${isMgr()?`<button class="btn sm ghost" type="button" data-pt-del="${p.id}" aria-label="${p.hm} 순찰 기록 지우기">지우기</button>`:""}</div></div>`; }).join("")}</div>`;
 }
 function clips(p){
   const C=Object.entries(p.clips||{}).sort(([a],[b])=>a<b?-1:1);
@@ -140,13 +140,13 @@ function clips(p){
 }
 function settings(c){
   const no=new Set(c.noFilm||[]);
-  return `<div class="card"><div class="card-h"><h2>촬영 설정</h2><span class="m">원장님만 봅니다</span></div><div class="pt-set">
+  return `<div class="card"><div class="card-h"><h2>촬영 설정</h2><span class="m">원장·실장만 봅니다</span></div><div class="pt-set">
     <div class="row"><b>동의 확인</b><div><p>학생이 찍히는 영상이라 학생(만 14세 미만은 보호자)의 동의를 먼저 받아 주세요. 동의서와 안내문을 인쇄해 쓰실 수 있습니다. 법률 검토를 거친 문안은 아니니 한 번 읽어 보고 쓰세요.</p>
       <div class="pt-chips"><button type="button" id="ptForm">동의서 인쇄</button><button type="button" id="ptPoster">출입문 안내문 인쇄</button></div>
       <label class="ck" style="display:flex;gap:10px;margin-top:12px;font-weight:700"><input type="checkbox" id="ptConsent" ${c.consent?"checked":""} style="width:20px;height:20px"> 학생·보호자에게 촬영 동의를 받았습니다</label>${c.consent&&c.consentAt?`<p style="margin:6px 0 0 30px">${esc(c.consentBy||"")} · ${tdMD(tdKey(new Date(c.consentAt)))} 켬</p>`:""}</div></div>
     <div class="row"><b>찍지 않는 학생</b><div><p>동의하지 않은 학생을 누르세요. 촬영을 시작할 때와 상태판에 이름이 뜹니다.</p><div class="pt-chips">${sortByNameKo(activeStudents()).map(s=>`<button type="button" data-pt-no="${s.id}" aria-pressed="${no.has(s.id)}" style="${no.has(s.id)?"background:#111;color:#fff;border-color:#111":""}">${esc(s.name)}</button>`).join("")}</div></div></div>
     <div class="row"><b>한 시간에 도는 횟수</b><div class="pt-chips">${[1,2,3,4,5].map(n=>`<button type="button" data-pt-per="${n}" aria-pressed="${n===c.perHour}" style="${n===c.perHour?"background:#111;color:#fff;border-color:#111":""}">${n}번</button>`).join("")}</div></div>
-    <div class="row"><b>영상을 본 기록</b><div><button class="btn sm ghost" type="button" id="ptViews">최근 본 사람 보기</button><div id="ptViewList" style="margin-top:10px"></div></div></div></div></div>`;
+    <div class="row"><b>영상을 보거나 지운 기록</b><div><button class="btn sm ghost" type="button" id="ptViews">최근 기록 보기</button><div id="ptViewList" style="margin-top:10px"></div></div></div></div></div>`;
 }
 
 /* ---------- 4. 순찰 시작 · 상태 체크 ---------- */
@@ -287,14 +287,14 @@ async function pend(){
 async function see(v){
   const [id,cid]=v.split("|"), p=PT.list.find(x=>x.id===id); dlg('<p class="p">영상을 여는 중…</p>');
   try{ const x=await call({할:"보기",id,cid}), c=(p.clips||{})[cid]||{};
-    dlg(`<h3>${tdMD(p.date)} ${p.hm} 순찰</h3><p class="p">${esc(p.byName||"")} · ${secs(c.sec||0)} · ${tdMD(tdKey(new Date(c.until)))} ${hm(c.until)}에 지워집니다. 본 기록이 남습니다.</p><video controls playsinline muted autoplay controlslist="nodownload" src="${esc(x.url)}"></video><div class="a">${isDir()?`<button class="btn ghost" type="button" id="ptVDel">영상 지우기</button>`:""}<button class="btn" type="button" data-pt-x="1">닫기</button></div>`,d=>{
+    dlg(`<h3>${tdMD(p.date)} ${p.hm} 순찰</h3><p class="p">${esc(p.byName||"")} · ${secs(c.sec||0)} · ${tdMD(tdKey(new Date(c.until)))} ${hm(c.until)}에 지워집니다. 본 기록이 남습니다.</p><video controls playsinline muted autoplay controlslist="nodownload" src="${esc(x.url)}"></video><div class="a">${isMgr()?`<button class="btn ghost" type="button" id="ptVDel">영상 지우기</button>`:""}<button class="btn" type="button" data-pt-x="1">닫기</button></div>`,d=>{
       const vd=d.querySelector("video"); vd.oncontextmenu=e=>e.preventDefault(); vd.onerror=()=>vd.insertAdjacentHTML("afterend",'<p class="p" style="margin-top:10px">이 기기에서는 이 형식을 재생하지 못합니다. PC 크롬에서 열어 주세요.</p>');
       const k=d.querySelector("#ptVDel"); if(k) k.onclick=async()=>{ if(!confirm("이 영상을 지울까요? 되돌릴 수 없습니다.")) return; try{ await call({할:"지우기",id,cid}); toast("영상을 지웠습니다"); close(); }catch(e){ alert(e.message); } }; }); }
   catch(e){ dlg(`<h3>영상을 열지 못했습니다</h3><p class="p">${esc(e.message)}</p><div class="a"><button class="btn" type="button" data-pt-x="1">닫기</button></div>`); }
 }
 const setConf=(v)=>db.collection("patrolConf").doc("main").set(v,{merge:true}).then(()=>toast("저장했습니다")).catch(fbErr);
 async function views(){ const b=$("ptViewList"); b.textContent="불러오는 중…"; try{ const s=await db.collection("patrolViews").orderBy("at","desc").limit(30).get(); const L=s.docs.map(d=>d.data());
-  b.innerHTML=L.length?`<table><tr><th>본 때</th><th>본 사람</th><th>순찰</th></tr>${L.map(x=>{ const p=PT.list.find(z=>z.id===x.pid); return `<tr><td>${tdMD(tdKey(new Date(x.at)))} ${hm(x.at)}</td><td>${esc(x.byName||"")} (${esc(x.role||"")})</td><td>${p?`${tdMD(p.date)} ${p.hm}`:"지난 순찰"}</td></tr>`; }).join("")}</table>`:"아직 본 사람이 없습니다."; }catch(e){ b.textContent="불러오지 못했습니다 — 규칙 v3.4를 게시했는지 확인하세요."; } }
+  b.innerHTML=L.length?`<table><tr><th>때</th><th>사람</th><th>한 일</th><th>순찰</th></tr>${L.map(x=>{ const p=PT.list.find(z=>z.id===x.pid); return `<tr><td>${tdMD(tdKey(new Date(x.at)))} ${hm(x.at)}</td><td>${esc(x.byName||"")} (${esc(x.role||"")})</td><td>${x.act==="지움"?"지움":"봄"}</td><td>${p?`${tdMD(p.date)} ${p.hm}`:"지난 순찰"}</td></tr>`; }).join("")}</table>`:"아직 기록이 없습니다."; }catch(e){ b.textContent="불러오지 못했습니다 — 규칙 v3.5를 게시했는지 확인하세요."; } }
 function paper(kind){
   const css=`@page{size:A4;margin:18mm}body{font-family:Pretendard,"Malgun Gothic",sans-serif;color:#111;line-height:1.65;font-size:11.5pt;letter-spacing:-.01em}h1{font-size:21pt;margin:0 0 4mm}h2{font-size:12.5pt;margin:6mm 0 1.5mm}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:2.6mm 3mm;text-align:left;vertical-align:top;font-size:10.8pt}th{width:34mm;background:#f4f4f2}.sg{display:grid;grid-template-columns:1fr 1fr;gap:7mm 10mm;margin-top:9mm}.sg div{border-bottom:1px solid #111;padding-bottom:1.5mm;height:9mm;display:flex;align-items:flex-end}.c{margin-top:5mm;font-weight:700}.p{text-align:center;padding-top:32mm}.p h1{font-size:38pt;margin-bottom:12mm}.p p{font-size:18pt;margin:4mm 0}.p .s{font-size:13pt;color:#444;margin-top:16mm;line-height:1.8}`;
   const rows=[["찍는 까닭","자습 지도와 안전 확인, 졸거나 힘들어하는 학생을 바로 돕기"],["남기는 것","소리 없는 순찰 영상 · 순찰 때의 학습 상태(학습중 · 졸음 등)와 메모"],["영상 보관","찍은 날부터 7일. 그 뒤 자동으로 지웁니다"],["보는 사람","원장 · 실장. 볼 때마다 기록이 남습니다"],["밖으로","다른 곳에 주거나 홍보에 쓰지 않습니다. 파일은 학원이 쓰는 Google 클라우드에 보관합니다"],["학습 상태 기록","재원하는 동안 학습 지도에 쓰고, 생활 코멘트로 남긴 것은 학부모 리포트에 실립니다"]];
