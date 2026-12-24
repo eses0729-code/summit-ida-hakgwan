@@ -183,8 +183,8 @@ function tile(s){
 }
 function paintAll(){
   const g=$("ptGrid"); if(!g) return; const R=roster(), on=sortByNameKo(S.students.filter(s=>PT.st[s.id])), off=R.notYet.concat(R.here,R.out).filter(s=>!PT.st[s.id]);
-  g.innerHTML=(on.length?`<div class="pt-grid">${on.map(tile).join("")}</div>`:`<div class="empty">출석 체크에 등원한 학생이 없습니다. 아래에서 이름을 눌러 넣거나, 먼저 출석 체크를 해 주세요.</div>`)
-    +(off.length?`<div class="pt-sec">등원 기록이 없는 학생 <span>센터에 있으면 누르세요 · 등원 시각은 «출석 체크»에서 찍습니다</span></div><div class="pt-chips">${off.map(s=>`<button type="button" data-pt-add="${s.id}">+ ${esc(s.name)}</button>`).join("")}</div>`:"");
+  g.innerHTML=(on.length?`<div class="pt-grid">${on.map(tile).join("")}</div>`:`<div class="pt-none"><b>오늘 출석 체크에 등원한 학생이 없습니다</b><p>지금 센터에 있는 학생을 아래에서 누르세요. 거의 다 와 있으면 모두 넣고, 없는 학생만 «⋯ → 빼기» 하면 됩니다.</p></div>`)
+    +(off.length?`<div class="pt-sec">등원 기록이 없는 학생 <span>센터에 있으면 누르세요 · 등원 시각은 «출석 체크»에서 찍습니다</span></div><div class="pt-chips">${off.length>1?`<button type="button" id="ptAll" style="background:#111;color:#fff;border-color:#111">${off.length}명 모두 넣기</button>`:""}${off.map(s=>`<button type="button" data-pt-add="${s.id}">+ ${esc(s.name)}</button>`).join("")}</div>`:"");
   count();
 }
 function count(){ const w=Object.values(PT.st).filter(r=>BY[r.s]&&BY[r.s].g==="warn").length, n=Object.keys(PT.st).length, c=$("ptCount"); if(c) c.innerHTML=`${n}명 <span class="s">· 살필 학생 ${w}명</span>`; }
@@ -203,6 +203,9 @@ async function drop(){
   await forget(id); PT.list=PT.list.filter(p=>p.id!==id);
   db.collection("patrols").doc(id).set({done:true,dropped:true,st:{},memo:"버린 순찰",endAt:Date.now()},{merge:true}).catch(fbErr); render();
 }
+/* 잘못 넣은 학생 빼기 — 저장된 칸도 지운다(합쳐 쓰기로는 지워지지 않는다) */
+function takeOut(sid){ delete PT.st[sid]; if(PT.dirty) delete PT.dirty[sid]; const p=PT.list.find(x=>x.id===PT.cur); if(p&&p.st) delete p.st[sid];
+  db.collection("patrols").doc(PT.cur).update({["st."+sid]:firebase.firestore.FieldValue.delete()}).catch(fbErr); paintAll(); }
 /* 메모 · 조치 · 생활 코멘트 */
 function more(sid){
   const s=S.students.find(x=>x.id===sid), r=PT.st[sid]; if(!s||!r) return;
@@ -210,8 +213,9 @@ function more(sid){
     <label class="f">한 일</label><div class="pt-chips">${ACTS.map(a=>`<button type="button" data-pt-a="${a}" aria-pressed="${(r.a||[]).includes(a)}" style="${(r.a||[]).includes(a)?"background:#111;color:#fff;border-color:#111":""}">${a}</button>`).join("")}</div>
     <label class="f" for="ptN">메모</label><div class="field"><input type="text" id="ptN" maxlength="80" value="${esc(r.n||"")}" placeholder="예) 어제 늦게 잤다고 함"></div>
     <label class="ck"><input type="checkbox" id="ptLife"> <span>생활 코멘트로도 남기기<br><span style="color:#6E6E73">학부모 월말 리포트 «생활 관리»에 날짜와 함께 실립니다</span></span></label>
-    <div class="a"><button class="btn ghost" type="button" data-pt-x="1">닫기</button><button class="btn" type="button" id="ptNOk">남기기</button></div>`,d=>{
+    <div class="a"><button class="btn ghost" type="button" id="ptOut">여기 없음 · 빼기</button><button class="btn" type="button" id="ptNOk">남기기</button></div>`,d=>{
     d.querySelectorAll("[data-pt-a]").forEach(b=>b.onclick=()=>{ const on=b.getAttribute("aria-pressed")!=="true"; b.setAttribute("aria-pressed",on); b.style.cssText=on?"background:#111;color:#fff;border-color:#111":""; });
+    d.querySelector("#ptOut").onclick=()=>{ close(); takeOut(sid); };
     d.querySelector("#ptNOk").onclick=()=>{ r.a=[...d.querySelectorAll("[data-pt-a][aria-pressed=true]")].map(b=>b.dataset.ptA); r.n=d.querySelector("#ptN").value.trim(); if(r.a.includes("자유석으로 옮김")) r.z=1;
       if(d.querySelector("#ptLife").checked) life(sid,r); close(); repaint(sid); }; });
 }
@@ -311,6 +315,7 @@ $("tab-patrol").addEventListener("click",e=>{
   if(t=q("[data-pt-see]")) return see(t.dataset.ptSee); if(t=q("[data-pt-del]")) return delPatrol(t.dataset.ptDel);
   if(t=q("[data-pt-m]")) return more(t.dataset.ptM); if(t=q("[data-pt-s]")) return tap(t.dataset.ptS);
   if(t=q("[data-pt-b],[data-pt-free]")){ PT.free=!!t.dataset.ptFree; if(t.dataset.ptB) PT.brush=t.dataset.ptB; document.querySelectorAll(".pt-pal button").forEach(b=>b.setAttribute("aria-pressed",b===t)); return; }
+  if(q("#ptAll")){ const R=roster(); R.notYet.concat(R.here,R.out).forEach(s=>{ if(!PT.st[s.id]){ PT.st[s.id]={s:"study",z:0,n:"",a:[]}; push(s.id); } }); return paintAll(); }
   if(t=q("[data-pt-add]")){ PT.st[t.dataset.ptAdd]={s:PT.free?"study":PT.brush==="focus"?"study":PT.brush,z:0,n:"",a:[]}; push(t.dataset.ptAdd); return paintAll(); }
   if(t=q("[data-pt-no]")){ const L=new Set(conf().noFilm||[]); L.has(t.dataset.ptNo)?L.delete(t.dataset.ptNo):L.add(t.dataset.ptNo); return setConf({noFilm:[...L]}); }
   if(t=q("[data-pt-per]")) return setConf({perHour:+t.dataset.ptPer});
