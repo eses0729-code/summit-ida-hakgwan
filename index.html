@@ -95,6 +95,10 @@
 
   .chip{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;margin:0 6px 6px 0;background:#fff}
   .chip.acad{border-color:var(--gold-soft);background:#fcf8ef}
+  .smb-g{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0} .smb-g button[aria-pressed=true]{background:#111!important;color:#fff!important;border-color:#111!important} .smb-g [data-all]{margin-left:auto}
+  .smb-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px} .smb-l label{display:flex;align-items:center;gap:9px;min-height:44px;padding:6px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;cursor:pointer;font-size:14px}
+  .smb-l label b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .smb-l label small{margin-left:auto;white-space:nowrap;color:var(--muted);font-size:12px} .smb-l label:has(:checked){border-color:var(--ink,#111);box-shadow:inset 0 0 0 1px var(--ink,#111)} .smb-l label.had{opacity:.55;cursor:default} .smb-l input{width:18px;height:18px;flex:none;accent-color:#111}
+  .smr{padding:10px 0;border-top:1px solid var(--line)} .smr:first-child{border-top:0} .smr>span{margin-left:8px;color:var(--muted);font-size:12.5px} .smr p{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0} .smr small{color:var(--muted)}
   .chip .x{padding:1px 6px;border:1px solid var(--alert);color:var(--alert);border-radius:5px;font-size:11px;background:none}
 
   .chart-box{padding:4px 0}
@@ -1775,7 +1779,7 @@ button.dg-mb:hover{outline:2px solid var(--c);outline-offset:0}
       <div style="margin:12px 0 6px"><div class="sec-eyebrow">COACHING QUEUE</div></div>
       <div class="tw-cq" id="twQueue"></div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 10px">
-        <select id="twGrade" style="padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-family:inherit"><option value="">전체 학년</option><option>고1</option><option>고2</option><option>고3</option><option>N수</option></select>
+        <select id="twGrade" style="padding:7px 10px;border:1px solid var(--line);border-radius:7px;font-family:inherit"><option value="">전체 학년</option><option>예비고1</option><option>고1</option><option>고2</option><option>고3</option><option>N수</option></select>
         <button class="btn ghost sm" id="twStuck" type="button">정체만 보기</button>
       </div>
       <div style="overflow-x:auto"><table class="tw-mx" id="twMx"></table></div>
@@ -1861,11 +1865,27 @@ button.dg-mb:hover{outline:2px solid var(--c);outline-offset:0}
   <!-- ============ 방학클래스(방학 기간 수강) ============ -->
   <section id="tab-summer" hidden>
     <div class="card no-print">
-      <div class="sec-eyebrow">SUMMER CLASS</div><h2>방학클래스 — 학생별 수강 기간</h2>
+      <div class="sec-eyebrow">윈터스쿨 · 썸머스쿨</div><h2>한꺼번에 기간 넣기</h2>
+      <div class="hint">이름과 기간을 적고 학생을 고르면 같은 기간이 한 번에 들어갑니다. 기간이 들어간 학생은 그동안 주간 스케줄의 «학교 8–16시» 칸이 빠집니다.</div>
+      <div class="grid g3" style="margin:12px 0 4px">
+        <div class="field"><label class="f">이름</label><input type="text" id="smbName"></div>
+        <div class="field"><label class="f">시작일</label><input type="date" id="smbStart"></div>
+        <div class="field"><label class="f">종료일</label><input type="date" id="smbEnd"></div>
+      </div>
+      <div id="smbGrades" class="smb-g"></div>
+      <div id="smbList" class="smb-l"></div>
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn" id="smbSave" type="button">학생을 고르세요</button><span id="smbMeta" class="tag"></span></div>
+    </div>
+    <div class="card no-print">
+      <h2>등록된 학생 <span id="smrCount" class="tag"></span></h2>
+      <div id="smrList" style="margin-top:10px"></div>
+    </div>
+    <div class="card no-print">
+      <div class="sec-eyebrow">한 명씩</div><h2>학생별 수강 기간</h2>
       <div class="hint">방학 특강은 학생마다 3~6주씩 개별 기간으로 수강합니다. 여기서 학생별 시작~종료일을 등록하면 "학부모 리포트" 탭에서 그 기간만 집계한 리포트를 생성할 수 있습니다.</div>
       <div class="grid g3" style="margin:12px 0">
         <div class="field"><label class="f">학생</label><select id="sumStudent"></select></div>
-        <div class="field"><label class="f">세션명</label><input type="text" id="sumName" placeholder="예: 2026 여름"></div>
+        <div class="field"><label class="f">세션명</label><input type="text" id="sumName" placeholder="예: 윈터스쿨 2027"></div>
         <div class="field"><label class="f">시작일</label><input type="date" id="sumStart"></div>
       </div>
       <div class="grid g3" style="margin-bottom:6px">
@@ -1939,7 +1959,7 @@ button.dg-mb:hover{outline:2px solid var(--c);outline-offset:0}
     </div>
     <div id="summerOverallCard" hidden class="no-print" style="margin-top:14px">
     <div class="card">
-      <div class="sec-eyebrow">SUMMER COMMENT · 관리자 전용</div>
+      <div class="sec-eyebrow">방학클래스 총평 · 관리자 전용</div>
       <h2>기간 총평 입력 <span id="summerOverallCardMeta" style="font-size:13px;font-weight:500;color:var(--muted)"></span></h2>
       <div class="hint">이 입력 카드는 <b>관리자 화면에만</b> 표시되며 학부모 발송본·인쇄·PDF에는 절대 포함되지 않습니다. 월간 총평과는 별개로 저장되며, 리포트 최상단에는 저장된 내용이 읽기 전용으로만 표시됩니다.</div>
       <div style="border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:16px">
@@ -1983,7 +2003,7 @@ button.dg-mb:hover{outline:2px solid var(--c);outline-offset:0}
       <div class="grid g4" style="margin-bottom:8px">
         <div class="field"><label class="f">이름 <span class="req">*</span></label><input type="text" id="stName"></div>
         <div class="field"><label class="f">학교</label><input type="text" id="stSchool" placeholder="○○고"></div>
-        <div class="field"><label class="f">학년</label><select id="stGrade"><option>고1</option><option>고2</option><option>고3</option><option>N수</option></select></div>
+        <div class="field"><label class="f">학년</label><select id="stGrade"><option>예비고1</option><option>고1</option><option>고2</option><option>고3</option><option>N수</option></select></div>
         <div class="field"><label class="f">목표 일일학업(분)</label><input type="number" id="stGoal" placeholder="예) 540"></div>
       </div>
       <div class="grid g3" style="margin-bottom:12px">
@@ -1998,15 +2018,16 @@ button.dg-mb:hover{outline:2px solid var(--c);outline-offset:0}
     </div>
     <div class="card">
       <div class="sec-eyebrow">BULK</div><h2>일괄 추가</h2>
-      <div class="hint">한 줄에 한 명. <b>이름</b>만 적거나, 쉼표로 <code>이름,학교,학년,목표분,목표대학</code> 형식(이름만 필수).</div>
+      <div class="hint">한 줄에 한 명. <b>이름</b>만 적거나, 쉼표로 <code>이름,학교,학년,목표분,목표대학</code> 형식(이름만 필수). 학년은 예비고1 · 고1 · 고2 · 고3 · N수로 적습니다. 예비고2는 고1로, 예비고3은 고2로 들어갑니다. 3월이 되면 아래 학생 목록에 «새 학년으로 올리기»가 나옵니다.</div>
       <textarea id="bulkInput" rows="4" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:#fdfdfc;font-family:inherit;font-size:13px" placeholder="홍길동
 김철수,성수고,N수,540,국민대
 이영희,춘천고,고3"></textarea>
-      <div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button class="btn" id="bulkAdd" type="button">일괄 추가</button><span id="bulkMeta" style="font-size:12px;color:var(--muted)"></span></div>
+      <div style="margin-top:10px;display:flex;gap:10px;align-items:center"><label style="font-size:12.5px;display:flex;align-items:center;gap:6px">학년을 안 적은 줄은 <select id="bulkGrade" style="padding:7px 9px;border:1px solid var(--line);border-radius:7px;font-family:inherit"><option value="">고르기</option><option>예비고1</option><option>고1</option><option>고2</option><option>고3</option><option>N수</option></select></label><button class="btn" id="bulkAdd" type="button">일괄 추가</button><span id="bulkMeta" style="font-size:12px;color:var(--muted)"></span></div>
     </div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div><div class="sec-eyebrow">LIST</div><h2 style="margin:0">학생 목록 <span id="stCount" class="tag"></span></h2></div>
         <input type="text" id="stSearch" placeholder="이름·학교 검색" style="padding:8px 11px;border:1px solid var(--line);border-radius:7px;min-width:180px;font-family:inherit"></div>
+      <div id="gradeUp" hidden style="margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span id="gradeUpSay" style="font-size:13.5px"></span><button class="btn sm" id="gradeUpGo" type="button">새 학년으로 올리기</button></div>
       <div id="studentTable" style="margin-top:14px"></div>
     </div>
   </section>
@@ -2481,7 +2502,7 @@ $("addStudent").onclick=()=>{
   if(ipsi&&S.students.some(x=>x.id!==editingStudent&&x.status!=="퇴원"&&String(x.ipsiId||"").toLowerCase()===ipsi)) return alert("이 입시앱 아이디가 이미 다른 학생에게 적혀 있습니다.");
   const voca=$("stVoca").value.trim().toLowerCase();
   if(voca&&S.students.some(x=>x.id!==editingStudent&&x.status!=="퇴원"&&String(x.vocaId||"").toLowerCase()===voca)) return alert("이 써밋 보카 접속 코드가 이미 다른 학생에게 적혀 있습니다.");
-  const data={name,school:$("stSchool").value.trim(),grade:$("stGrade").value,goalDailyMin:Number($("stGoal").value)||0,target:$("stTarget").value.trim(),phone:$("stPhone").value.trim(),uid:suid,ipsiId:ipsi,vocaId:voca,...dsMentorFields()};
+  const data={name,school:$("stSchool").value.trim(),grade:$("stGrade").value,goalDailyMin:Number($("stGoal").value)||0,target:$("stTarget").value.trim(),phone:$("stPhone").value.trim(),uid:suid,ipsiId:ipsi,vocaId:voca,...dsMentorFields(),gy:schoolYear()};
   let sid;
   if(editingStudent){ sid=editingStudent; const s=S.students.find(x=>x.id===editingStudent); if(s)Object.assign(s,data); toast("학생 정보가 수정되었습니다"); }
   else { sid=uid(); S.students.push({id:sid,...data}); toast("학생이 추가되었습니다"); }
@@ -2489,11 +2510,26 @@ $("addStudent").onclick=()=>{
   resetStudentForm(); save();fillStudentSelects();renderStudents();renderSilRecent();renderMtRecent();
 };
 $("cancelEdit").onclick=resetStudentForm;
+/* 사람이 적은 학년 글자 → 학습관이 쓰는 다섯 가지. 예비고2·3은 3월 전까지 고1·고2 다. 못 읽으면 "" */
+/* 새 학년 — 3월에만 나온다. gy = 그 학년을 적은 학년도(3월 시작). 이미 올렸거나 3월에 새로 적은 학생은 건너뛴다. 고3은 졸업이라 올리지 않는다(재수하면 N수로 고친다). */
+function schoolYear(d){ const [y,m]=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul"}).format(d||new Date()).split("-").map(Number); return m>=3?y:y-1; }
+const GRADE_UP={"예비고1":"고1","고1":"고2","고2":"고3"};
+function gradeUpList(){ return activeStudents().filter(s=>GRADE_UP[s.grade]&&(s.gy||schoolYear()-1)<schoolYear()); }
+function renderGradeUp(){ const b=$("gradeUp"); if(!b)return; const m=+new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul"}).format(new Date()).slice(5,7), L=m===3||m===4?gradeUpList():[];
+  b.hidden=!L.length; b.style.display=L.length?"flex":"none"; if(L.length)$("gradeUpSay").innerHTML=`<b>새 학년입니다.</b> 아직 지난 학년인 학생 ${L.length}명 — `+Object.keys(GRADE_UP).map(g=>[g,L.filter(s=>s.grade===g).length]).filter(x=>x[1]).map(([g,n])=>`${g} → ${GRADE_UP[g]} ${n}명`).join(" · ")+(old3()?`<br>지난 고3 ${old3()}명을 먼저 N수로 고치거나 퇴원 처리하세요. 올린 뒤에는 새 고3과 섞입니다.`:""); }
+function old3(){ return activeStudents().filter(s=>s.grade==="고3"&&(s.gy||schoolYear()-1)<schoolYear()).length; }
+$("gradeUpGo").onclick=()=>{ const L=gradeUpList(); if(!L.length||!confirm(`${L.length}명의 학년을 한 해 올립니다.${old3()?` 지난 고3 ${old3()}명은 그대로 고3으로 남습니다.`:""} 진행할까요?`))return; L.forEach(s=>{ s.grade=GRADE_UP[s.grade]; s.gy=schoolYear(); }); save(); fillStudentSelects(); renderStudents(); toast(`${L.length}명을 새 학년으로 올렸습니다`); };
+function gradeRead(t){ const x=String(t||"").replace(/\s/g,""); if(/^(n수|N수|엔수|재수|재수생|삼수|반수|졸업|졸업생)$/.test(x))return "N수";
+  const y=x.match(/^예비고?([123])(학년)?$/); if(y)return ["예비고1","고1","고2"][y[1]-1]; if(/^중3(학년)?$/.test(x))return "예비고1";
+  const m=x.match(/^고?([123])(학년)?$/); return m?"고"+m[1]:""; }
 $("bulkAdd").onclick=()=>{
-  const lines=$("bulkInput").value.split(/\n/).map(l=>l.trim()).filter(Boolean); let n=0;
+  const lines=$("bulkInput").value.split(/\n/).map(l=>l.trim()).filter(Boolean); let n=0; const 남은=[], 기본=$("bulkGrade").value;
   lines.forEach(line=>{ const p=line.split(",").map(x=>x.trim()); const name=p[0]; if(!name)return;
-    S.students.push({id:uid(),name,school:p[1]||"",grade:["고1","고2","고3","N수"].includes(p[2])?p[2]:"고3",goalDailyMin:Number(p[3])||0,target:p[4]||"",phone:p[5]||""}); n++; });
-  $("bulkInput").value=""; $("bulkMeta").textContent=`${n}명 추가됨`; save();fillStudentSelects();renderStudents();
+    /* 학년을 못 읽으면 넣지 않고 남긴다 — 전에는 모두 고3으로 들어갔다 */
+    const grade=p[2]?gradeRead(p[2]):기본; if(!grade){ 남은.push(line); return; }
+    S.students.push({id:uid(),name,school:p[1]||"",grade,goalDailyMin:Number(p[3])||0,target:p[4]||"",phone:p[5]||"",gy:schoolYear()}); n++; });
+  $("bulkInput").value=남은.join("\n"); $("bulkMeta").textContent=`${n}명 추가됨`+(남은.length?` · 학년을 몰라 남긴 줄 ${남은.length}개 — 학년을 적거나 왼쪽에서 고르고 다시 누르세요`:"");
+  if(n){ save();fillStudentSelects();renderStudents(); }
 };
 $("stSearch").oninput=()=>renderStudents();
 function loadStudentForm(id){ const s=S.students.find(x=>x.id===id); if(!s)return; editingStudent=id;
@@ -2502,7 +2538,7 @@ function loadStudentForm(id){ const s=S.students.find(x=>x.id===id); if(!s)retur
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function renderStudents(){
-  const t=$("studentTable"); const active=activeStudents(); const cnt=$("stCount"); if(cnt)cnt.textContent=`재원 ${active.length}명`;
+  renderGradeUp(); const t=$("studentTable"); const active=activeStudents(); const cnt=$("stCount"); if(cnt)cnt.textContent=`재원 ${active.length}명`;
   if(!active.length){ t.innerHTML=`<div class="empty"><div class="ic">＋</div>등록된 재원생이 없습니다. 위에서 추가하세요.</div>`; return; }
   const q=(($("stSearch")&&$("stSearch").value)||"").trim();
   let list=active.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"","ko")); if(q)list=list.filter(s=>(s.name+(s.school||"")).includes(q));
@@ -3483,7 +3519,7 @@ const TW_STEPS=[
   {key:"s7",label:"원장 리포트",tool:"써밋",dir:"출처·근거를 학부모에게 보여주며 설득하세요. 날조 수치(합격률 등) 금지."},
 ];
 const TW_GRADE={1:["s0","s1","s2","s3","s4","s7"],2:["s0","s1","s2","s3","s4","s5","s7"],3:["s0","s1","s2","s4","s5","s6","s7"]};
-function twGradeNum(g){ return g==="고1"?1:g==="고2"?2:3; }
+function twGradeNum(g){ return g==="고1"||g==="예비고1"?1:g==="고2"?2:3; }
 const TW_STALL_DAYS=14;
 function twCell(sid,key,gnum){
   if(!(TW_GRADE[gnum]||[]).includes(key)) return {s:"na",days:null};
@@ -3972,7 +4008,41 @@ function sumTermsOf(sid){ return (S.summerTerms||{})[sid]||[]; }
 function resetSummerForm(){ editingSummerTerm=null; $("sumName").value=""; $("sumStart").value=""; $("sumEnd").value=""; $("sumWeeks").textContent=""; $("sumSave").textContent="세션 추가"; $("sumCancel").style.display="none"; }
 function updateSumWeeks(){ const s=$("sumStart").value,e=$("sumEnd").value; $("sumWeeks").textContent=(s&&e&&e>=s)?`${weeksInRange(s,e)}주`:""; }
 $("sumStart").onchange=updateSumWeeks; $("sumEnd").onchange=updateSumWeeks;
+/* 여러 명에게 같은 기간 — 고른 학생마다 summerTerms/{학생} 에 한 줄씩. 겹치는 기간이 이미 있는 학생은 고를 수 없다(두 번 들어가면 리포트가 둘로 갈린다). */
+const SMB={on:new Set(),g:""};
+function termAt(sid,a,b){ return sumTermsOf(sid).find(t=>t.start&&t.end&&t.start<=b&&t.end>=a)||null; }
+const smd=d=>d?`${+d.slice(5,7)}/${+d.slice(8,10)}`:"";
+function renderSummerBulk(){
+  const box=$("smbList"); if(!box)return; const nm=$("smbName");
+  if(!nm.value&&!nm.dataset.t){ const d=new Date(), m=d.getMonth()+1; nm.value=m>=11?`윈터스쿨 ${d.getFullYear()+1}`:m<=2?`윈터스쿨 ${d.getFullYear()}`:`썸머스쿨 ${d.getFullYear()}`; nm.dataset.t="1"; }
+  const a=$("smbStart").value,b=$("smbEnd").value,바름=a&&b&&b>=a, L=sortByNameKo(activeStudents());
+  const G=["예비고1","고1","고2","고3","N수"].filter(g=>L.some(s=>s.grade===g)); if(SMB.g&&!G.includes(SMB.g))SMB.g="";
+  $("smbGrades").innerHTML=[["","모두"],...G.map(g=>[g,g])].map(([v,t])=>`<button type="button" class="btn ghost sm" aria-pressed="${SMB.g===v}" data-g="${v}">${t} ${v?L.filter(s=>s.grade===v).length:L.length}</button>`).join("")+`<button type="button" class="btn ghost sm" data-all="1">보이는 학생 모두 고르기</button>`;
+  const V=L.filter(s=>!SMB.g||s.grade===SMB.g); if(바름)[...SMB.on].forEach(id=>{ if(termAt(id,a,b))SMB.on.delete(id); });
+  box.innerHTML=V.map(s=>{ const t=바름?termAt(s.id,a,b):null; return `<label class="${t?"had":""}"><input type="checkbox" data-s="${s.id}" ${SMB.on.has(s.id)?"checked":""} ${t?"disabled":""}><b>${esc(s.name)}</b><small>${t?`${smd(t.start)}~${smd(t.end)}`:esc(s.grade||"")}</small></label>`; }).join("")||`<div class="empty">학생이 없습니다.</div>`;
+  const n=SMB.on.size, w=바름?weeksInRange(a,b):0; $("smbSave").disabled=!n||!바름; $("smbSave").textContent=!n?"학생을 고르세요":!바름?"기간을 넣으세요":`${n}명에게 넣기`; $("smbMeta").textContent=바름?`${smd(a)}~${smd(b)} · ${w}주`:(a&&b?"종료일이 시작일보다 빠릅니다":"");
+  $("smbGrades").querySelectorAll("[data-g]").forEach(x=>x.onclick=()=>{ SMB.g=x.dataset.g; renderSummerBulk(); });
+  $("smbGrades").querySelector("[data-all]").onclick=()=>{ V.forEach(s=>{ if(!(바름&&termAt(s.id,a,b)))SMB.on.add(s.id); }); renderSummerBulk(); };
+  box.querySelectorAll("[data-s]").forEach(x=>x.onchange=()=>{ x.checked?SMB.on.add(x.dataset.s):SMB.on.delete(x.dataset.s); renderSummerBulk(); });
+}
+["smbStart","smbEnd"].forEach(i=>$(i).onchange=renderSummerBulk);
+$("smbSave").onclick=async()=>{
+  const name=$("smbName").value.trim(),start=$("smbStart").value,end=$("smbEnd").value,ids=[...SMB.on]; if(!ids.length||!start||!end||end<start)return;
+  if(!name)return alert("이름을 적으세요. 예: 윈터스쿨 2027");
+  const bt=$("smbSave"); bt.disabled=true; bt.textContent="넣는 중…"; let 됨=0; const 못=[]; S.summerTerms=S.summerTerms||{};
+  for(const sid of ids){ if(termAt(sid,start,end)){ SMB.on.delete(sid); continue; } const terms=[...sumTermsOf(sid),{id:uid(),name,start,end}];
+    try{ if(db) await db.collection("summerTerms").doc(sid).set({sid,terms},{merge:true}); S.summerTerms[sid]=terms; SMB.on.delete(sid); 됨++; }catch(e){ 못.push(sid); } }
+  toast(`${됨}명에게 ${name} 기간을 넣었습니다`); renderSummerTab(); if(못.length)$("smbMeta").textContent=`${못.length}명은 저장하지 못했습니다. 다시 누르면 그 학생만 넣습니다.`;
+};
+function renderSummerRoster(){
+  const box=$("smrList"); if(!box)return; const 오늘=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Seoul"}).format(new Date());
+  const R=[]; activeStudents().forEach(s=>sumTermsOf(s.id).forEach(t=>{ if(t.end>=오늘)R.push({s,t}); })); R.sort((x,y)=>(x.t.start||"").localeCompare(y.t.start||"")||x.s.name.localeCompare(y.s.name,"ko"));
+  $("smrCount").textContent=R.length?`지금과 앞으로 ${new Set(R.map(x=>x.s.id)).size}명`:""; const M={}; R.forEach(x=>{ const k=`${x.t.name||"이름 없음"} · ${smd(x.t.start)}~${smd(x.t.end)}`; (M[k]=M[k]||[]).push(x); });
+  box.innerHTML=Object.keys(M).map(k=>`<div class="smr"><b>${esc(k)}</b><span>${M[k].length}명</span><p>${M[k].map(x=>`<button type="button" class="btn ghost sm" data-sm="${x.s.id}" data-tm="${x.t.id}">${esc(x.s.name)} <small>${esc(x.s.grade||"")}</small></button>`).join("")}</p></div>`).join("")||`<div class="empty">지금 다니거나 앞으로 다닐 방학클래스 학생이 없습니다.</div>`;
+  box.querySelectorAll("[data-sm]").forEach(b=>b.onclick=()=>{ $("sumStudent").value=b.dataset.sm; renderSummerTab(); loadSummerForm(b.dataset.sm,b.dataset.tm); $("sumName").scrollIntoView({block:"center",behavior:"smooth"}); });
+}
 function renderSummerTab(){
+  renderSummerBulk(); renderSummerRoster();
   const sid=$("sumStudent").value;
   const box=$("sumList"); if(!box)return;
   if(!sid){ box.innerHTML=`<div class="empty">학생을 선택하세요.</div>`; return; }
@@ -4403,8 +4473,8 @@ $("genSummerReport").onclick=()=>{
     <div class="rep-cover">
       <img src="${_wlogo}" class="rc-logo" alt="써밋대치IDA">
       <div class="rc-word">써밋대치IDA · 관리형 독학재수센터</div>
-      <div class="rc-en">SUMMER CLASS REPORT</div>
-      <div class="rc-title">방학클래스 리포트</div>
+      <div class="rc-en">${/윈터|겨울/.test(termName||"")?"WINTER SCHOOL REPORT":/썸머|여름/.test(termName||"")?"SUMMER SCHOOL REPORT":"VACATION CLASS REPORT"}</div>
+      <div class="rc-title">${termName?ntEsc(termName)+" 리포트":"방학클래스 리포트"}</div>
       <div class="rc-student"><div class="rc-name">${st.name}<small>${st.school||""} ${st.grade}${st.target?" · 목표 "+st.target:""}</small></div><div class="rc-period">${start} ~ ${end} · ${sm.weekCount}주 · 방학클래스${termName?" · "+ntEsc(termName):""}</div></div>
     </div>
     <div class="rep-body">
@@ -6019,9 +6089,9 @@ function ttStu(sid){ return S.students.find(x=>x.id===sid)||{}; }
 function ttIsSchool(st){ return st.grade && st.grade!=="N수"; }
 
 /* ── 기본 틀: 학년으로 시간대 · 고정 칸을 미리 채운다(바꿀 수 있다) ── */
-function ttDefaultGrid(sid){
+function ttDefaultGrid(sid,w){
   const st=ttStu(sid);
-  if(ttIsSchool(st)) return {
+  if(ttIsSchool(st)&&!(w&&termAt(sid,w,ttAdd(w,6)))) return {
     slots:[{name:"아침",sub:"평일 7–8시\n주말 7–11시"},{name:"오후",sub:"평일 16–18시\n주말 13–17시"},{name:"저녁",sub:"평일 20–23시\n주말 19–21시"}],
     fixed:["학교 8–16시","학교 8–16시","학교 8–16시","학교 8–16시","학교 8–16시","점심 12시\n저녁 18시","점심 12시\n저녁 18시"], cells:{} };
   return {
@@ -6035,7 +6105,7 @@ function ttGrid(sid,w){
   const d=ttDoc(sid,w); if(d&&d.grid&&d.grid.slots) return d.grid;
   return null;
 }
-function ttGridOrDefault(sid,w){ return ttGrid(sid,w)||ttDefaultGrid(sid); }
+function ttGridOrDefault(sid,w){ return ttGrid(sid,w)||ttDefaultGrid(sid,w); }
 function ttEditGrid(sid,w){ const k=ttKey(sid,w); if(!TT.draft[k]) TT.draft[k]=JSON.parse(JSON.stringify(ttGridOrDefault(sid,w))); return TT.draft[k]; }
 /* 4주 플랜: 이 주가 들어 있는 가장 가까운 앞 주의 plan4 */
 function ttPlanAnchor(sid,w){
