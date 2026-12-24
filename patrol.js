@@ -192,14 +192,14 @@ let _sv=null; function push(sid){ clearTimeout(_sv); const id=PT.cur; PT.dirty=O
   _sv=setTimeout(()=>{ const st=PT.dirty; PT.dirty=null; if(PT.cur===id) db.collection("patrols").doc(id).set({st},{merge:true}).catch(fbErr); },700); }
 function repaint(sid){ const el=document.querySelector(`[data-pt-s="${sid}"]`), s=S.students.find(x=>x.id===sid); if(el&&s) el.outerHTML=tile(s); count(); push(sid); }
 function tap(sid){ const r=PT.st[sid]; if(!r) return; if(PT.free) r.z=r.z?0:1; else r.s=r.s===PT.brush?"study":PT.brush; repaint(sid); }
-function done(){
+async function done(){
   clearTimeout(_sv); const id=PT.cur, p=PT.list.find(x=>x.id===id); PT.memo=($("ptMemo")||{}).value||"";
-  if(!Object.keys(PT.st).length&&!confirm("체크한 학생이 없습니다. 이대로 저장할까요?")) return;
+  if(!Object.keys(PT.st).length&&!await ask("체크한 학생이 없습니다\n이대로 저장할까요?",{ok:"저장"})) return;
   const v={st:PT.st,memo:PT.memo.trim(),done:true,endAt:Date.now()}; if(p) Object.assign(p,v); PT.dirty=null; PT.cur=null; mark(null);
   db.collection("patrols").doc(id).set(v,{merge:true}).then(()=>toast("순찰을 저장했습니다")).catch(fbErr); render(); window.scrollTo(0,0); flush();
 }
 async function drop(){
-  if(!confirm("이번 순찰 기록과 이 기기에 남은 영상을 버릴까요?")) return; const id=PT.cur; clearTimeout(_sv); PT.dirty=null; PT.cur=null; mark(null);
+  if(!await ask("이번 순찰을 버립니다\n적은 상태와 이 기기에 남은 영상이 지워집니다.",{ok:"순찰 버리기",slide:true})) return; const id=PT.cur; clearTimeout(_sv); PT.dirty=null; PT.cur=null; mark(null);
   await forget(id); PT.list=PT.list.filter(p=>p.id!==id);
   db.collection("patrols").doc(id).set({done:true,dropped:true,st:{},memo:"버린 순찰",endAt:Date.now()},{merge:true}).catch(fbErr); render();
 }
@@ -289,7 +289,7 @@ async function see(v){
   try{ const x=await call({할:"보기",id,cid}), c=(p.clips||{})[cid]||{};
     dlg(`<h3>${tdMD(p.date)} ${p.hm} 순찰</h3><p class="p">${esc(p.byName||"")} · ${secs(c.sec||0)} · ${tdMD(tdKey(new Date(c.until)))} ${hm(c.until)}에 지워집니다. 본 기록이 남습니다.</p><video controls playsinline muted autoplay controlslist="nodownload" src="${esc(x.url)}"></video><div class="a">${isMgr()?`<button class="btn ghost" type="button" id="ptVDel">영상 지우기</button>`:""}<button class="btn" type="button" data-pt-x="1">닫기</button></div>`,d=>{
       const vd=d.querySelector("video"); vd.oncontextmenu=e=>e.preventDefault(); vd.onerror=()=>vd.insertAdjacentHTML("afterend",'<p class="p" style="margin-top:10px">이 기기에서는 이 형식을 재생하지 못합니다. PC 크롬에서 열어 주세요.</p>');
-      const k=d.querySelector("#ptVDel"); if(k) k.onclick=async()=>{ if(!confirm("이 영상을 지울까요? 되돌릴 수 없습니다.")) return; try{ await call({할:"지우기",id,cid}); toast("영상을 지웠습니다"); close(); }catch(e){ alert(e.message); } }; }); }
+      const k=d.querySelector("#ptVDel"); if(k) k.onclick=async()=>{ if(!await ask("이 영상을 지웁니다\n되돌릴 수 없습니다.",{ok:"영상 지우기",slide:true})) return; try{ await call({할:"지우기",id,cid}); toast("영상을 지웠습니다"); close(); }catch(e){ alert(e.message); } }; }); }
   catch(e){ dlg(`<h3>영상을 열지 못했습니다</h3><p class="p">${esc(e.message)}</p><div class="a"><button class="btn" type="button" data-pt-x="1">닫기</button></div>`); }
 }
 const setConf=(v)=>db.collection("patrolConf").doc("main").set(v,{merge:true}).then(()=>toast("저장했습니다")).catch(fbErr);
@@ -304,7 +304,7 @@ function paper(kind){
   const post=`<div class="p"><h1>순찰 촬영 안내</h1><p>자습 지도와 안전을 위해</p><p><b>실장이 돌며 소리 없는 영상을 찍습니다</b></p><p>영상은 7일 뒤 지웁니다</p><p class="s">찍는 곳 — 자습실 · 자유석 · 복도<br>시간 — 학습관 여는 시간, 한 시간에 ${conf().perHour}번쯤<br>보는 사람 — 원장 · 실장<br>문의 · 찍히고 싶지 않을 때 — 원장 또는 실장</p></div>`;
   const w=window.open("","_blank"); if(!w) return alert("새 창이 막혀 있습니다. 팝업을 허용해 주세요."); w.document.write(`<!doctype html><html lang="ko"><meta charset="utf-8"><title>${kind==="form"?"순찰 촬영 동의서":"순찰 촬영 안내문"}</title><style>${css}</style><body>${kind==="form"?form:post}</body></html>`); w.document.close(); setTimeout(()=>w.print(),350);
 }
-async function delPatrol(id){ const p=PT.list.find(x=>x.id===id); if(!p||!confirm(`${tdMD(p.date)} ${p.hm} 순찰 기록을 지울까요? 영상도 함께 지웁니다. 되돌릴 수 없습니다.`)) return;
+async function delPatrol(id){ const p=PT.list.find(x=>x.id===id); if(!p||!await ask(`${tdMD(p.date)} ${p.hm} 순찰 기록을 지웁니다\n영상도 함께 지워지고 되돌릴 수 없습니다.`,{ok:"순찰 기록 지우기",slide:true})) return;
   try{ for(const [cid,c] of Object.entries(p.clips||{})) if(c.state==="ok") await call({할:"지우기",id,cid}); await forget(id); await db.collection("patrols").doc(id).delete(); toast("지웠습니다"); }catch(e){ alert("지우지 못했습니다 — "+e.message); } }
 
 $("tab-patrol").addEventListener("click",e=>{
@@ -321,7 +321,8 @@ $("tab-patrol").addEventListener("click",e=>{
   if(t=q("[data-pt-per]")) return setConf({perHour:+t.dataset.ptPer});
 });
 $("tab-patrol").addEventListener("keydown",e=>{ if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-pt-s]")){ e.preventDefault(); tap(e.target.dataset.ptS); } });
-$("tab-patrol").addEventListener("change",e=>{ if(e.target.id==="ptConsent"){ const on=e.target.checked; if(on&&!confirm("학생(만 14세 미만은 보호자)에게 촬영 동의를 모두 받으셨나요?\n동의하지 않은 학생은 «찍지 않는 학생»에 표시해 주세요.")){ e.target.checked=false; return; } setConf({consent:on,consentAt:Date.now(),consentBy:dsMyName()}); } });
+$("tab-patrol").addEventListener("change",e=>{ if(e.target.id==="ptConsent"){ const el=e.target, on=el.checked, 넣기=()=>setConf({consent:on,consentAt:Date.now(),consentBy:dsMyName()}); if(!on) return 넣기();
+  ask("촬영 동의를 모두 받으셨나요?\n학생에게, 만 14세 미만은 보호자에게도 받아야 합니다. 동의하지 않은 학생은 «찍지 않는 학생»에 표시해 주세요.",{ok:"모두 받았습니다"}).then(y=>{ if(y) 넣기(); else el.checked=false; }); } });
 setInterval(()=>{ if(!PT.cur&&!$("tab-patrol").hidden&&!document.hidden&&!document.querySelector(".pt-dlg")&&!(document.activeElement&&document.activeElement.closest("#ptBox .pt-set"))) render(); },60000);
 
 /* 출석 체크 날짜 — 태블릿을 밤새 켜 두면 어제 날짜에 찍히던 것. 날이 바뀌면 오늘로 넘긴다(사람이 고른 지난 날짜는 그대로) */
