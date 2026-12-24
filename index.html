@@ -2176,6 +2176,8 @@ function fbInit(){
   if(!window.firebase||!firebase.initializeApp){ const g=$("authGate"); g.style.display="flex"; const m=$("authMsg"); m.style.display="block"; m.textContent="Firebase SDK 로드 실패 — 인터넷 연결 확인"; return; }
   if(!firebaseConfig.apiKey||firebaseConfig.apiKey==="PASTE_API_KEY"){ const g=$("authGate"); g.style.display="flex"; const m=$("authMsg"); m.style.display="block"; m.textContent="설정 필요: firebaseConfig 값을 입력하세요 (설치 가이드 참고)."; return; }
   firebase.initializeApp(firebaseConfig); auth=firebase.auth(); db=firebase.firestore();
+  /* 받은 자료를 이 기기에 보관 — 잠깐 끊겼다 이어질 때 처음부터 다시 읽지 않는다 */
+  try{ db.settings({cacheSizeBytes:firebase.firestore.CACHE_SIZE_UNLIMITED,merge:true}); _keep=db.enablePersistence({synchronizeTabs:true}).then(()=>true,e=>{ console.warn("보관 안 됨",e&&e.code); return false; }); }catch(e){ console.warn("보관 안 됨",e); }
   auth.onAuthStateChanged(async (user)=>{
     if(!user){ currentUser=null; currentRole=null; teardownSubs(); showGate(); return; }
     currentUser=user;
@@ -2196,7 +2198,7 @@ function fbInit(){
 function showGate(){ const g=$("authGate"); if(g)g.style.display="flex"; }
 function hideGate(){ const g=$("authGate"); if(g)g.style.display="none"; }
 function authError(m){ const x=$("authMsg"); if(x){ x.textContent=m; x.style.display="block"; } }
-function teardownSubs(){ _unsub.forEach(u=>{try{u();}catch(e){}}); _unsub=[]; }
+function teardownSubs(){ _unsub.forEach(u=>{try{u();}catch(e){}}); _unsub=[]; _log.gen++; logBanner(""); }
 
 function applyRole(){
   const allowed = currentRole==="멘토" ? ["mine","mentor","sched","qa","lesson","msgs"] : currentRole==="강사" ? ["thome","lesson","tcons","msgs","qa"] : TABS.filter(t=>!["mine","thome"].includes(t)&&(t!=="staff"||currentRole==="원장")&&(t!=="pay"||dsCanPay()));
@@ -2233,10 +2235,51 @@ function refresh(){
     try{ dsOnRefresh(); }catch(e){}
   },140);
 }
+/* ★ 2026-12-25 — 앱을 열 때마다 출석 기록 전부(6,600여 건)를 새로 읽어 무료 사용량(하루 5만 번 읽기)을 다 쓰던 것.
+   지난달 1일부터는 지금처럼 바로바로 받고, 그 앞은 이 기기에 보관한 것을 쓴다(이레마다 한 번 새로 받는다).
+   서버에서 최근 기록을 받기 전에는 출석을 덮어쓰지 않고 적어 두었다가, 받은 뒤 합쳐서 저장한다. */
+let _keep=null, _log={cut:"",now:false,old:false,wait:{},gen:0};
+const LOG_SYNC_DAYS=7;
+function logCut(){ const [y,m]=tdKey().split("-").map(Number); return new Date(Date.UTC(y,m-2,1)).toISOString().slice(0,10); }
+function logRow(x){ return {status:x.status,inTime:x.inTime||"",outTime:x.outTime||"",reason:x.reason||"",outings:x.outings||[],studyMin:x.studyMin||0,vocab:x.vocab||null,tests:x.tests||[],comments:x.comments||[],outStart:x.outStart||"",...(x.outCat?{outCat:x.outCat}:{})}; }
+function logPut(snap,isOld){
+  const cut=_log.cut, L={};
+  for(const sid in S.logs) for(const d in S.logs[sid]) if((d<cut)!==isOld) (L[sid]=L[sid]||{})[d]=S.logs[sid][d];
+  snap.forEach(d=>{ const x=d.data(); if(!x.sid||!x.date) return; (L[x.sid]=L[x.sid]||{})[x.date]=logRow(x); });
+  S.logs=L; _hashFrom("logs");
+}
+function logReady(date){ return date<_log.cut?_log.old:_log.now; }
+function logFlushWait(){   /* 기다리던 출석을 서버 것과 합친다 — 비어 있는 칸은 서버 것을 지키고, 목록은 더 긴 쪽 */
+  let n=0; for(const key in _log.wait){ const [sid,date]=key.split("__"); if(!logReady(date)) continue; const v=_log.wait[key], b=(S.logs[sid]||{})[date]||{}, r=Object.assign({},b); delete _log.wait[key];
+    for(const k in v){ const a=v[k]; if(a===""||a==null||a===0) continue; if(Array.isArray(a)){ if(a.length>((b[k]||[]).length)) r[k]=a; } else r[k]=a; }
+    (S.logs[sid]=S.logs[sid]||{})[date]=r; n++; }
+  if(n){ save(); toast(`기다리던 출석 ${n}건을 저장했습니다`); }
+}
+function logBanner(m){ let b=$("logBar"); if(!m){ if(b) b.remove(); return; } if(!b){ b=document.createElement("div"); b.id="logBar"; b.setAttribute("role","status"); b.style.cssText="background:#B4290B;color:#fff;font-size:14px;font-weight:700;line-height:1.5;padding:11px 18px;text-align:center"; const w=document.querySelector(".main")||document.body; w.prepend(b); } b.textContent=m; }
+async function logLoadOld(gen,cut){
+  const q=db.collection("logs").where("date","<",cut), K="hk_logs_sync"; let meta=null, snap=null; const kept=await (_keep||Promise.resolve(false));
+  try{ meta=JSON.parse(localStorage.getItem(K)||"null"); }catch(e){}
+  if(kept&&meta&&Date.now()-meta.at<LOG_SYNC_DAYS*864e5){ try{ const c=await q.get({source:"cache"}); if(c.size>=meta.n*.98) snap=c; }catch(e){} }
+  if(!snap){ try{ snap=await q.get({source:"server"}); try{ localStorage.setItem(K,JSON.stringify({at:Date.now(),n:snap.size})); }catch(e){} }
+    catch(e){ fbErr(e); if(kept){ try{ const c=await q.get({source:"cache"}); if(c.size) snap=c; }catch(_){} } } }
+  if(gen!==_log.gen) return; if(!snap){ setTimeout(()=>{ if(gen===_log.gen) logLoadOld(gen,cut); },5*60e3); return; }
+  logPut(snap,true); _log.old=true; logFlushWait(); refresh();
+}
+function logSubscribe(){
+  const gen=_log.gen+1, cut=logCut(); _log={cut,now:false,old:false,wait:{},gen};
+  _unsub.push(db.collection("logs").where("date",">=",cut).onSnapshot({includeMetadataChanges:true},snap=>{
+    const live=!(snap.metadata&&snap.metadata.fromCache);
+    if(live&&_log.now&&snap.docChanges&&!snap.docChanges().length) return;      /* 바뀐 것 없는 알림 */
+    if(!live&&!snap.size&&!_log.now) return;                                    /* 서버를 못 만난 빈 답 — «기록 없음»으로 읽지 않는다 */
+    logPut(snap,false); if(live&&!_log.now){ _log.now=true; logBanner(""); } logFlushWait(); refresh();
+  },fbErr));
+  setTimeout(()=>{ if(gen===_log.gen&&!_log.now&&currentRole) logBanner("서버에서 오늘 출석을 받지 못하고 있습니다. 인터넷이 끊겼거나 하루 무료 사용량을 다 쓴 때입니다. 지금 적는 출석은 이어지면 저장되니 이 화면을 닫지 마세요."); },15000);
+  logLoadOld(gen,cut);
+}
 function subscribeAll(){
   teardownSubs(); S={progressPart:{},progressMiss:{},talk:{},students:[],logs:{},mocks:{},consults:{},mentorlogs:{},monthlyevals:{},monthlyoverall:{},schedules:{},roadmaps:{},conductor:{},vocasum:{},usage:{},summerTerms:{},summerevals:{},summeroverall:{},alertAcks:{},academy:{notices:[],exams:[],admInfo:[]}};
   _unsub.push(db.collection("students").onSnapshot(snap=>{ S.students=snap.docs.map(d=>({id:d.id,...d.data()})); _hashFrom("students"); refresh(); }, fbErr));
-  _unsub.push(db.collection("logs").onSnapshot(snap=>{ const logs={}; snap.forEach(d=>{ const x=d.data(); if(!x.sid||!x.date)return; (logs[x.sid]=logs[x.sid]||{})[x.date]={status:x.status,inTime:x.inTime||"",outTime:x.outTime||"",reason:x.reason||"",outings:x.outings||[],studyMin:x.studyMin||0,vocab:x.vocab||null,tests:x.tests||[],comments:x.comments||[],outStart:x.outStart||""}; }); S.logs=logs; _hashFrom("logs"); refresh(); }, fbErr));
+  logSubscribe();
   _unsub.push(db.collection("mentorlogs").onSnapshot(snap=>{ const m={}; snap.forEach(dd=>{ const x=dd.data(); if(!x.sid||!x.week)return; (m[x.sid]=m[x.sid]||{})[x.week]={subjects:x.subjects||[],nextTask:x.nextTask||"",wake:x.wake||"",bed:x.bed||"",sleepPractice:x.sleepPractice||"",sleepComment:x.sleepComment||"",mockFb:x.mockFb||"",consult:x.consult||null}; }); S.mentorlogs=m; refresh(); }, fbErr));
   _unsub.push(db.collection("monthlyevals").onSnapshot(snap=>{ const m={},mo={}; snap.forEach(dd=>{ const x=dd.data(); if(!x.sid||!x.ym)return; (m[x.sid]=m[x.sid]||{})[x.ym]=x.text||""; const mt=x.mentorOverall||x.overall||"",mat=x.mentorOverallAt||x.overallAt||null,mby=x.mentorOverallBy||x.overallBy||"",st=x.siljangOverall||"",sat=x.siljangOverallAt||null,sby=x.siljangOverallBy||"",wt=x.wonjangOverall||"",wat=x.wonjangOverallAt||null,wby=x.wonjangOverallBy||""; if(mt||st||wt){(mo[x.sid]=mo[x.sid]||{})[x.ym]={mentor:{text:mt,at:mat,by:mby},siljang:{text:st,at:sat,by:sby},wonjang:{text:wt,at:wat,by:wby}};} }); S.monthlyevals=m; S.monthlyoverall=mo; refresh(); }, fbErr));
   _unsub.push(db.collection("schedules").onSnapshot(snap=>{ const m={}; snap.forEach(dd=>{ const x=dd.data(); if(!x.sid||!x.week)return; (m[x.sid]=m[x.sid]||{})[x.week]={rows:x.rows||[],keyPoints:x.keyPoints||"",mentorComment:x.mentorComment||"",grid:x.grid||null,plan4:x.plan4||null}; }); S.schedules=m; refresh(); }, fbErr));
@@ -2262,6 +2305,7 @@ function save(){
   const mgr=isMgr();
   const seenL=new Set();
   for(const sid in S.logs)for(const date in S.logs[sid]){ const key=sid+"__"+date; seenL.add(key); const v=S.logs[sid][date]; const hh=JSON.stringify(v);
+    if(_lastHash.logs[key]!==hh&&!logReady(date)){ _log.wait[key]=v; toast("서버와 이어지면 저장합니다 — 화면을 닫지 마세요"); continue; }
     if(_lastHash.logs[key]!==hh){ _lastHash.logs[key]=hh; db.collection("logs").doc(key).set(Object.assign({},v,{sid,date})).catch(fbErr); } }
   if(mgr){ for(const key in _lastHash.logs){ if(!seenL.has(key)){ delete _lastHash.logs[key]; db.collection("logs").doc(key).delete().catch(fbErr); } } }
   if(!mgr) return;
