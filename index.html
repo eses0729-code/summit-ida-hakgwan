@@ -1767,6 +1767,7 @@ button.dg-mb:hover{outline:2px solid var(--c);outline-offset:0}
       <div class="hint" id="scRoleHint" style="margin:10px 0 0">주 화면에서 «편집»을 누르고 칸을 누르면 바로 고칩니다. 학생이 학생 앱에서 체크한 할 일은 ✓로 표시됩니다.</div>
     </div>
     <div id="dgTop"></div>
+    <div class="card ex-host" id="exTop" hidden></div>
     <div id="ttView"></div>
     <div class="card" id="ttWeekExtra">
       <div class="sec-eyebrow">WEEKLY NOTE</div>
@@ -2343,7 +2344,7 @@ function subscribeAll(){
   _unsub.push(db.collection("mentorlogs").onSnapshot(snap=>{ const m={}; snap.forEach(dd=>{ const x=dd.data(); if(!x.sid||!x.week)return; (m[x.sid]=m[x.sid]||{})[x.week]={subjects:x.subjects||[],nextTask:x.nextTask||"",wake:x.wake||"",bed:x.bed||"",sleepPractice:x.sleepPractice||"",sleepComment:x.sleepComment||"",mockFb:x.mockFb||"",consult:x.consult||null}; }); S.mentorlogs=m; refresh(); }, fbErr));
   _unsub.push(db.collection("monthlyevals").onSnapshot(snap=>{ const m={},mo={}; snap.forEach(dd=>{ const x=dd.data(); if(!x.sid||!x.ym)return; (m[x.sid]=m[x.sid]||{})[x.ym]=x.text||""; const mt=x.mentorOverall||x.overall||"",mat=x.mentorOverallAt||x.overallAt||null,mby=x.mentorOverallBy||x.overallBy||"",st=x.siljangOverall||"",sat=x.siljangOverallAt||null,sby=x.siljangOverallBy||"",wt=x.wonjangOverall||"",wat=x.wonjangOverallAt||null,wby=x.wonjangOverallBy||""; if(mt||st||wt){(mo[x.sid]=mo[x.sid]||{})[x.ym]={mentor:{text:mt,at:mat,by:mby},siljang:{text:st,at:sat,by:sby},wonjang:{text:wt,at:wat,by:wby}};} }); S.monthlyevals=m; S.monthlyoverall=mo; refresh(); }, fbErr));
   _unsub.push(db.collection("schedules").onSnapshot(snap=>{ const m={}; snap.forEach(dd=>{ const x=dd.data(); if(!x.sid||!x.week)return; (m[x.sid]=m[x.sid]||{})[x.week]={rows:x.rows||[],keyPoints:x.keyPoints||"",mentorComment:x.mentorComment||"",grid:x.grid||null,plan4:x.plan4||null}; }); S.schedules=m; refresh(); }, fbErr));
-  _unsub.push(db.collection("progress").onSnapshot(snap=>{ const m={},pp={},pm={},tk={},dp={}; snap.forEach(d=>{ const x=d.data(); if(!x.sid)return; /* ★ v2.9 학생 «한마디»(kind:talk) · 실행 기록 3택(part·miss) */ if(x.kind==="talk"&&x.ym){ (tk[x.sid]=tk[x.sid]||{})[x.ym]={text:x.text||"",at:x.at||""}; return; } if(!x.week)return; (m[x.sid]=m[x.sid]||{})[x.week]=x.done||[]; (pp[x.sid]=pp[x.sid]||{})[x.week]=x.part||[]; (pm[x.sid]=pm[x.sid]||{})[x.week]=x.miss||[]; if(x.dgp)(dp[x.sid]=dp[x.sid]||{})[x.week]=x.dgp; }); S.progress=m; S.progressPart=pp; S.progressMiss=pm; S.talk=tk; S.dgProg=dp; refresh(); try{ if($("tab-today")&&!$("tab-today").hidden)renderToday(); if($("tab-mine")&&!$("tab-mine").hidden)renderMine(); }catch(e){} }, fbErr));
+  _unsub.push(db.collection("progress").onSnapshot(snap=>{ const m={},pp={},pm={},tk={},dp={},ex={}; snap.forEach(d=>{ const x=d.data(); if(!x.sid)return; if(x.kind==="exam"){ ex[x.sid]=x; return; } /* ★ v2.9 학생 «한마디»(kind:talk) · 실행 기록 3택(part·miss) */ if(x.kind==="talk"&&x.ym){ (tk[x.sid]=tk[x.sid]||{})[x.ym]={text:x.text||"",at:x.at||""}; return; } if(!x.week)return; (m[x.sid]=m[x.sid]||{})[x.week]=x.done||[]; (pp[x.sid]=pp[x.sid]||{})[x.week]=x.part||[]; (pm[x.sid]=pm[x.sid]||{})[x.week]=x.miss||[]; if(x.dgp)(dp[x.sid]=dp[x.sid]||{})[x.week]=x.dgp; }); S.progress=m; S.progressPart=pp; S.progressMiss=pm; S.talk=tk; S.dgProg=dp; S.exam=ex; refresh(); try{ exRender(); }catch(e){ console.error(e); } try{ if($("tab-today")&&!$("tab-today").hidden)renderToday(); if($("tab-mine")&&!$("tab-mine").hidden)renderMine(); }catch(e){} }, fbErr));
   _unsub.push(db.collection("vocasummary").onSnapshot(snap=>{ const m={}; snap.forEach(d=>{ const x=d.data(); if(!x.sid||!x.period)return; (m[x.sid]=m[x.sid]||{})[x.period]=x; }); S.vocasum=m; refresh(); }, fbErr));
   _unsub.push(db.collection("linkRequests").onSnapshot(snap=>{ const m={}; snap.forEach(d=>{ m[d.id]=d.data(); }); _lreq=m; try{ renderLinkReqs(); }catch(e){} }, fbErr));
   _unsub.push(db.collection("usage").onSnapshot(snap=>{ const m={}; snap.forEach(d=>{ const x=d.data(); if(x.sid)m[x.sid]=x; }); S.usage=m; try{ if($("tab-tower")&&!$("tab-tower").hidden)renderUsage(); }catch(e){} }, fbErr));
@@ -5061,6 +5062,7 @@ function tdSignals(s,key){
     if(nx&&nx<key&&!cs.some(x=>x.date>=nx)) out.push({c:"navy",w:1,t:"상담 예정일 지남",why:`원장 입시상담 다음 일정 <b>${tdMD(nx)}</b> — 아직 새 상담 기록이 없습니다.`}); }
   if(typeof tdExtraSignals==="function") out.push(...tdExtraSignals(s,key));
   if(typeof dgSignals==="function") out.push(...dgSignals(s,key)); // ★ 학습 설계 경보(2026-12-17)
+  if(typeof EX!=="undefined") out.push(...EX.signals((S.exam||{})[sid],key)); // ★ 시험 범위 · 수행 마감(2026-12-26)
   return out;
 }
 function tdAvatar(n){ n=String(n||"?").trim(); return esc(n.length===3?n.slice(1):n.slice(0,2)); }
@@ -6914,9 +6916,12 @@ dsInitPay();
 </script>
 <!-- 순찰(촬영 · 전원 상태 · 기록) 2026-12-25 — 로그인보다 먼저 붙어야 해서 fbInit 앞에 둔다 -->
 <link rel="stylesheet" href="patrol.css?v=2">
+<link rel="stylesheet" href="exams.css?v=1">
 <script src="patrol.js?v=4"></script>
 <!-- 고1 · 고2 인강 목록 — 학생 앱도 같은 파일을 읽는다 -->
 <script src="lectures12.js?v=1"></script>
+<!-- 시험 4주 계획 · 수행평가 — 학생 앱도 같은 파일을 읽는다 -->
+<script src="exams.js?v=1"></script>
 <script>fbInit();</script>
   <div id="scPrintArea" class="pr-area"></div>
 <style>
@@ -7199,7 +7204,7 @@ function dgPeriod(t){ return t.from&&t.to? (t.from===t.to? dgMLabel(t.from) : `$
 /* ── 그리기: 시간표 화면 위에 «설계» 띠를 붙인다 ── */
 function dgRender(sid,ds,view){
   const box=$("dgTop"); if(!box) return;
-  if(!sid){ box.innerHTML=""; return; }
+  if(!sid){ box.innerHTML=""; exRender(); return; }
   const ro=scReadOnly(); let h="";
   try{
     if(view==="year") h=dgYearHTML(sid,ro);
@@ -7207,7 +7212,7 @@ function dgRender(sid,ds,view){
     else if(view==="week") h=dgWeekHTML(sid,mlMonday(ds),ro);
     else h=dgDayHTML(sid,ds);
   }catch(e){ console.error(e); h=`<div class="card"><div class="hint">학습 설계를 그리지 못했습니다: ${dgE(e.message)}</div></div>`; }
-  box.innerHTML=h; dgBind(sid,ds,view,ro);
+  box.innerHTML=h; dgBind(sid,ds,view,ro); exRender();
 }
 function dgFlow(cur){
   const st=[["year","연","과목별 강사 · 커리 · 기간"],["month","월","이달 목표 %와 주차 배분"],["week","주","이번 주 목표 · 체크 · 상담"],["day","일","요일별 시간 · 분량(아래 시간표)"]];
@@ -7678,8 +7683,11 @@ function dgGr(sid,d){ if(d&&d.grm&&d.gr) return d.gr; const s=((S.students||[]).
 function dgCoreOf(d){ return dgLow(d)?L12.SUBJ[d.gr]:DG_CORE; }
 /* 고1 · 2 의 달 — 학평은 2026년에 3 · 6 · 9 · 10월에 있었다(메가스터디 · EBSi 의 학평 강좌 이름). 2027 날짜는 공고 전이라 점선. 학교 시험은 학교마다 달라 달만. */
 const DG_ADM12=[["03","3월 학평","edu"],["04","1학기 중간","nae"],["06","6월 학평","edu"],["07","1학기 기말","nae"],["09","9월 학평","edu"],["10","2학기 중간","nae"],["10","10월 학평","edu"],["12","2학기 기말","nae"]];
-function dgAdm12(m,gr){ return DG_ADM12.filter(x=>x[0]===m.slice(5)&&!(gr===1&&x[0]==="12")).map(([,t,k])=>`<span class="dg-et ${k} un" title="${k==="nae"?"학교마다 날짜가 다릅니다 — 학사일정에서 확인":"예년 틀 — 날짜 공고 전"}"><b>${t}</b></span>`).join(""); }
-function dgAdm12Legend(){ return `<div class="dg-elg"><span class="dg-et nae un"><b>학교 시험</b></span><span class="dg-et edu un"><b>학력평가</b></span><span>모두 예년 틀로 달만 적었습니다. 학교 시험 날짜는 학교 학사일정, 학평 날짜는 교육청 공고를 보세요.</span></div>`; }
+function dgExTags(m){ const x=(S.exam||{})[($("scStudent")||{}).value]; if(!x||typeof EX==="undefined") return ""; const L=EX.exams(x).filter(e=>e.from.slice(0,7)===m).map(e=>`<span class="dg-et nae" title="${dgE(e.t)}"><b>${dgE(e.t)}</b><i>${EX.md(e.from)}${EX.end(e)!==e.from?"~"+EX.md(EX.end(e)):""}</i></span>`), n=EX.perfs(x).filter(p=>p.d.slice(0,7)===m).length; return L.join("")+(n?`<span class="dg-et nae"><b>수행 ${n}</b></span>`:""); }
+/* 날짜를 적어 둔 시험은 점선 «예년 틀»을 뺀다 — 같은 시험이 두 번 서지 않게 */
+function dgExHas(t,m){ const x=(S.exam||{})[($("scStudent")||{}).value]; return !!x&&typeof EX!=="undefined"&&EX.exams(x).some(e=>e.t.includes(t)&&Math.abs((+e.from.slice(0,4)*12+ +e.from.slice(5,7))-(+m.slice(0,4)*12+ +m.slice(5,7)))<=2); }
+function dgAdm12(m,gr){ return dgExTags(m)+DG_ADM12.filter(x=>x[0]===m.slice(5)&&!(gr===1&&x[0]==="12")&&!(x[2]==="nae"&&dgExHas(x[1],m))).map(([,t,k])=>`<span class="dg-et ${k} un" title="${k==="nae"?"학교마다 날짜가 다릅니다 — 학사일정에서 확인":"예년 틀 — 날짜 공고 전"}"><b>${t}</b></span>`).join(""); }
+function dgAdm12Legend(){ return `<div class="dg-elg"><span class="dg-et nae un"><b>학교 시험</b></span><span class="dg-et edu un"><b>학력평가</b></span><span>점선은 예년 틀로 달만 적은 것입니다. 아래 «시험 · 수행평가»에 날짜를 넣으면 학교 시험은 실제 날짜로 바뀝니다. 학평 날짜는 교육청 공고를 보세요.</span></div>`; }
 /* 좁은 칸 이름 — «[올림포스] 공통수학1 (강사)»는 과목이 먼저 보이게 뒤집는다 */
 function dgNm(t){ const m=/^\[([^\]]+)\]\s*(.+)$/.exec(t.course||""); return !m?(t.course||""):m[1]===t.area?`${m[1]} · ${m[2]}`:m[2].replace(/\s*\([^)]*\)$/,"").replace(/ — .*$/,""); }
 function dgNmSub(t){ const m=/^\[([^\]]+)\]/.exec(t.course||""); return m&&m[1]!==t.area?m[1]:(t.teacher&&t.teacher!=="독학"?t.teacher:""); }
@@ -7695,7 +7703,7 @@ function dgSplit(t,w){ const T=+t.total; if(!(T>0)||!t.from||!t.to) return null;
 function dgFillWeeks(box,d,A){ let n=0; box.querySelectorAll("[data-wt]").forEach(e=>{ if(e.value.trim()||e.disabled) return; const [w,id]=e.dataset.wt.split("|"), t=A.find(x=>x.id===id), s=t&&dgSplit(t,w); if(!s) return; e.value=s.text; const p=box.querySelector(`[data-wp="${w}|${id}"]`); if(p&&p.value==="") p.value=s.pct; e.classList.add("dg-new"); n++; });
   toast(n?`빈 칸 ${n}개를 강의 수로 나눴습니다 — 보고 고친 뒤 «저장»을 누르세요`:"나눌 빈 칸이 없습니다 — 총 강의 수가 적힌 커리만 나눕니다"); return n; }
 /* 이번 주에 할 강의 — 주간 시간표 칸에서 눌러 넣는다 */
-function dgWeekPicks(sid,w){ const d=dgGet(sid), WG=((d.weeks||{})[w]||{}).goals||{}; return dgActive(d,w.slice(0,7)).concat(dgActive(d,ttAdd(w,6).slice(0,7))).filter((t,i,a)=>a.findIndex(x=>x.id===t.id)===i).map(t=>{ const g=(WG[t.id]||{}).text||((dgSplit(t,w)||{}).text)||""; return {subj:t.subj,area:t.area||"",text:(t.course.replace(/^\[(고1·2 수능개념|20\d\d[^\]]*)\]\s*/,"")+(g&&!g.includes(t.course)?" "+g:"")).trim()}; }); }
+function dgWeekPicks(sid,w){ const d=dgGet(sid), WG=((d.weeks||{})[w]||{}).goals||{}; return dgActive(d,w.slice(0,7)).concat(dgActive(d,ttAdd(w,6).slice(0,7))).filter((t,i,a)=>a.findIndex(x=>x.id===t.id)===i).map(t=>{ const g=(WG[t.id]||{}).text||((dgSplit(t,w)||{}).text)||""; return {subj:t.subj,area:t.area||"",text:(t.course.replace(/^\[(고1·2 수능개념|20\d\d[^\]]*)\]\s*/,"")+(g&&!g.includes(t.course)?" "+g:"")).trim()}; }).concat(typeof EX==="undefined"?[]:EX.weekLines((S.exam||{})[sid],w).map(l=>({subj:l.s.s,area:"",text:`[시험 준비] ${l.p.t}${l.p.u?" — "+l.p.u:""}`}))); }
 
 /* ── 한 번에 짜기(고1 · 2) — 과목마다 «EBSi 길»의 수준을 고르거나, 다른 플랫폼 강사를 고른다 ── */
 function dgQuick12(sid){
@@ -7740,6 +7748,24 @@ function dgQuick12(sid){
   m.querySelector('[data-k="ok"]').onclick=()=>{ const P=plan(); if(!P.length) return alert("넣을 강좌가 없습니다. 과목을 켜고 강사를 고르세요."); d.tracks=old.concat(P); m.remove(); dgSave(sid,d,`연간 틀 ${P.length}개 넣음`); };
   draw();
 }
+
+/* ===================================================== 시험 · 수행평가 판 (2026-12-26) — 그리기 · 셈은 exams.js 한 곳. 여기는 저장과 «같은 학교에 넣기»만.
+   ★ 창에 적는 중에도 판만 따로 그린다(refresh 는 이 탭에 손이 가 있으면 건너뛰므로 progress 가 바뀔 때 바로 부른다). */
+function exSave(sid,patch,msg){ const id=sid+"__exam", go=()=>{ if(msg) toast(msg); }; if(!db) return; return db.collection("progress").doc(id).set(Object.assign({sid,kind:"exam"},patch),{merge:true}).then(go).catch(fbErr); }
+function exCopy(sid,kind,item){
+  const me=(S.students||[]).find(x=>x.id===sid)||{}, sc=String(me.school||"").replace(/\s/g,"");
+  if(!sc) return toast("학생 관리에 학교를 적으면 같은 학교 학생에게 한 번에 넣을 수 있습니다","","warn");
+  const T=activeStudents().filter(x=>x.id!==sid&&String(x.school||"").replace(/\s/g,"")===sc&&x.grade===me.grade);
+  if(!T.length) return toast(`같은 학교 ${me.grade||""} 학생이 없습니다`,"","warn");
+  if(!confirm(`${me.school} ${me.grade} 학생 ${T.length}명에게 «${kind==="pf"?item.s+" "+(item.t||"수행평가"):item.t}» — 넣을까요?\n\n${T.map(x=>x.name).join(", ")}\n\n날짜와 ${kind==="pf"?"할 일 순서":"과목 · 범위"}만 넣고, 학생이 한 체크는 그대로 둡니다. 이미 넣은 학생은 날짜 · 범위가 이것으로 바뀝니다.`)) return;
+  Promise.all(T.map(x=>exSave(x.id,EX.share(kind,item,(S.exam||{})[x.id])))).then(()=>toast(`${T.length}명에게 넣었습니다`));
+}
+function exRender(){
+  const box=$("exTop"); if(!box||typeof EX==="undefined") return; const sid=($("scStudent")||{}).value||""; box.hidden=!sid; if(!sid){ box.innerHTML=""; return; }
+  EX.mount(box,{data:()=>(S.exam||{})[sid]||{},save:(p,m)=>exSave(sid,p,m),today:mlToday(),gr:dgNowGr(sid),copy:(k,it)=>exCopy(sid,k,it),eye:"sec-eyebrow"});
+}
+/* 지금 학년(설계하는 해가 아니라) — 시험 과목 이름 고를 때 */
+function dgNowGr(sid){ const g=((S.students||[]).find(x=>x.id===sid)||{}).grade; return g==="예비고1"||g==="고1"?1:g==="고2"?2:0; }
 
 </script>
 </body>
