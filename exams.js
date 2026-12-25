@@ -194,6 +194,6 @@ function signals(x,t){ const o=[]; exams(x).forEach(e=>{ const n=diff(t,end(e)),
     const pw=add(mon(t),-7), L=weekLines({ex:{[e.id]:e}},pw); if(L.length&&!L.some(l=>l.on)) o.push({c:"gold",w:2,t:"시험 준비 체크 0",why:`<b>${E(e.t)}</b> D-${n} — 지난주 준비 ${L.length}칸 가운데 체크한 것이 없습니다.`}); });
   const P=perfs(x).filter(p=>!p.ok), late=P.filter(p=>p.d<t&&diff(t,p.d)<=14), soon=P.filter(p=>p.d>=t&&diff(p.d,t)<=3&&!(p.st||[]).some(z=>z.ok)); const nm=p=>`${E(p.s)} «${E(p.t||"수행평가")}» ${mdw(p.d)}`;
   if(late.length) o.push({c:"gold",w:2,t:`수행 마감 지남 ${late.length}`,why:late.map(nm).join("<br>")+" — 냈는지 확인해 주세요."}); if(soon.length) o.push({c:"gold",w:2,t:`수행 D-${diff(soon[0].d,t)} · 준비 전`,why:soon.map(nm).join("<br>")+" — 할 일을 하나도 체크하지 않았습니다."}); return o; }
-return {exams,perfs,end,subs,units,weeks,plan,weekLines,steps,ipsi,ikey,marks,mount,mountToday,mountGoal,goalCalc,need,prev,share,signals,col,md,mdw,mon,diff};
+return {exams,perfs,end,subs,units,weeks,plan,weekLines,steps,ipsi,ikey,marks,mount,mountToday,mountGoal,goalCalc,need,prev,share,signals,col,md,mdw,mon,diff,_:{E,D,Y,add,diff,mon,md,mdw,isD,uid,dday,DW,chip,live,modal,V,num,focused,refocus,SUBS}};
 })();
 if(typeof window!=="undefined") window.EX=EX;
