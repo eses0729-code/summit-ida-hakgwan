@@ -5540,7 +5540,7 @@ function renderLesson(){
       <div class="livebox"><div class="li total"><span class="lk">/ ${R.length}명 출석</span><span class="lv">${cnt.출+cnt.지}</span></div>
         <div class="li"><span class="lk">지각</span><span class="lv">${cnt.지}</span></div><div class="li"><span class="lk">결석</span><span class="lv">${cnt.결}</span></div>
         <div class="li"><span class="lk">교재 진도</span><span class="lv">${LS.progress}%</span></div><div class="li"><span class="lk">이번 달 수업</span><span class="lv">${mon}회</span></div></div>
-      ${ro?"":`<div class="acts"><button class="btn gold" type="button" id="lsSave">${LS._exists?"일지 수정 저장":"일지 저장"}</button></div><span class="dirty-pill">● 저장 안 된 변경</span>`}${typeof acSendHTML==="function"?acSendHTML():""}
+      ${ro?"":`<div class="acts"><button class="btn gold" type="button" id="lsSave">${LS._exists?"일지 수정 저장":"일지 저장"}</button></div><span class="dirty-pill">● 저장 안 된 변경</span>`}
       <span class="meta">${LS._exists?"저장된 일지를 불러왔습니다.":"새 일지입니다."}</span>
     </aside>
   </div>`;
@@ -5722,7 +5722,7 @@ function dsInitV3(){
       const cls=(S.classes||[]).find(c=>c.id===LS.cid)||{}; const r=(cls.roster||[]).find(x=>x.sid===sid)||{}; LS.notes.push({sid,name:r.name||"",text:tx}); renderLesson(); $("lsBar").classList.add("dirty"); }
     if(e.target.id==="lsPrev"||e.target.id==="lsNext"){ const 칸=e.target.id==="lsPrev"?-1:1, 가=()=>{ dsLessonLoad(LS.cid,tdShift(LS.date,칸)); renderLesson(); };
       if($("lsBar").classList.contains("dirty")) ask(LS_MOVE,{ok:"저장하지 않고 이동"}).then(y=>y&&가()); else 가(); }
-    if(e.target.id==="lsSave") dsLessonSave(); if(e.target.id==="lsSend") acSend(); });
+    if(e.target.id==="lsSave") dsLessonSave(); });
   tl.addEventListener("change",e=>{ if(e.target.id==="lsClass"||e.target.id==="lsDate"){ const 반=e.target.id==="lsClass"?e.target.value:LS.cid, 날=e.target.id==="lsDate"?(e.target.value||LS.date):LS.date, 가=()=>{ dsLessonLoad(반,날); renderLesson(); };
       if($("lsBar").classList.contains("dirty")){ dsLessonRead(); ask(LS_MOVE,{ok:"저장하지 않고 이동"}).then(y=>{ if(y) 가(); else { renderLesson(); $("lsBar").classList.add("dirty"); } }); } else 가(); } });
   tl.addEventListener("input",e=>{ if(e.target.id==="lsProg") $("lsProgV").textContent=e.target.value+"%";
@@ -6918,13 +6918,13 @@ dsInitPay();
 </script>
 <!-- 순찰(촬영 · 전원 상태 · 기록) 2026-12-25 — 로그인보다 먼저 붙어야 해서 fbInit 앞에 둔다 -->
 <link rel="stylesheet" href="patrol.css?v=2">
-<link rel="stylesheet" href="exams.css?v=3">
+<link rel="stylesheet" href="exams.css?v=4">
 <script src="patrol.js?v=4"></script>
 <!-- 고1 · 고2 인강 목록 — 학생 앱도 같은 파일을 읽는다 -->
 <script src="lectures12.js?v=1"></script>
 <!-- 시험 4주 계획 · 수행평가 — 학생 앱도 같은 파일을 읽는다 -->
 <script src="exams.js?v=3"></script>
-<script src="academy.js?v=1"></script>
+<script src="academy.js?v=2"></script>
 <script>fbInit();</script>
   <div id="scPrintArea" class="pr-area"></div>
 <style>
@@ -7774,21 +7774,14 @@ function exRender(){
 /* 지금 학년(설계하는 해가 아니라) — 시험 과목 이름 고를 때 */
 function dgNowGr(sid){ const g=((S.students||[]).find(x=>x.id===sid)||{}).grade; return g==="예비고1"||g==="고1"?1:g==="고2"?2:0; }
 
-/* ===================================================== 학원 진도 · 숙제 (2026-12-26) — 그리기 · 셈은 academy.js. 여기는 저장 · 연 시간표 줄 · 단과 수업일지 잇기 */
-function acLessons(sid){ const x=(S.exam||{})[sid]||{}, from=ttAdd(mlToday(),-21); return Object.values(S.lessons||{}).filter(l=>l.date>=from&&(l.unit||l.homework)&&((l.roster||[]).includes(sid)||(l.att||{})[sid])&&AC.isNew(l,x)).sort((a,b)=>a.date<b.date?-1:1); }
-function acMerge(a,b){ for(const k in b){ a[k]=b[k]&&typeof b[k]==="object"&&a[k]&&typeof a[k]==="object"?acMerge(a[k],b[k]):b[k]; } return a; }
-function acPull(sid,L){ const x=(S.exam||{})[sid]||{}, P={}; L.forEach(l=>acMerge(P,AC.fromLesson(l,(S.classes||[]).find(c=>c.id===l.cid),sid,x))); if(P.ac) Object.keys(P.ac).forEach(k=>{ if(P.ac[k].from) P.ac[k].from=L.filter(l=>"C"+l.cid===k).map(l=>l.date).sort()[0]; }); return exSave(sid,P); }
-function acCtx(sid){ const L=acLessons(sid); return {data:()=>(S.exam||{})[sid]||{},save:(p,m)=>exSave(sid,p,m),today:mlToday(),gr:dgNowGr(sid),eye:"sec-eyebrow",lessons:L,
-  people:a=>{ const R=String(a.id).startsWith("C")?(((S.classes||[]).find(c=>"C"+c.id===a.id)||{}).roster||[]).map(r=>r.sid):[]; return activeStudents().filter(x=>x.id!==sid).map(x=>({id:x.id,name:x.name,sub:[x.grade,x.school].filter(Boolean).join(" "),on:R.includes(x.id)||!!(((S.exam||{})[x.id]||{}).ac||{})[a.id]})).sort((p,q)=>q.on-p.on||String(p.name).localeCompare(String(q.name),"ko")); },
-  send:(L,p)=>Promise.all(L.map(id=>exSave(id,p))).then(()=>toast(`${L.length}명에게 넣었습니다`)),pull:()=>acPull(sid,L).then(()=>toast(`수업일지 ${L.length}개를 학생 앱에 넣었습니다`))}; }
+/* ===================================================== 학원 진도 · 숙제 (2026-12-26) — 그리기 · 셈은 academy.js. 여기는 저장과 연 시간표 줄만. 적는 사람은 학생이다 */
+function acCtx(sid){ return {data:()=>(S.exam||{})[sid]||{},save:(p,m)=>exSave(sid,p,m),today:mlToday(),gr:dgNowGr(sid),eye:"sec-eyebrow",
+  people:a=>{ return activeStudents().filter(x=>x.id!==sid).map(x=>({id:x.id,name:x.name,sub:[x.grade,x.school].filter(Boolean).join(" "),on:!!(((S.exam||{})[x.id]||{}).ac||{})[a.id]})).sort((p,q)=>q.on-p.on||String(p.name).localeCompare(String(q.name),"ko")); },
+  send:(L,p)=>Promise.all(L.map(id=>exSave(id,p))).then(()=>toast(`${L.length}명에게 넣었습니다`))}; }
 /* 연 시간표에 서는 학원 줄 — 설계(tracks)에는 적지 않는다. 월 · 주 목표에도 섞지 않는다 */
 function acRow(s,core){ if(core.includes(s)) return s; const c=EX.col(s), k=["국어","수학","영어","한국사"].find(z=>EX.col(z)===c); if(k) return k; if(/물리|화학|생명|지구|역학|물질|세포/.test(s)&&core.includes("과학 선택")) return "과학 선택"; if(/과학|물리|화학|생명|지구|탐구/.test(s)) return "통합과학"; if(/윤리|지리|세계사|사회와|정치|법|경제/.test(s)&&core.includes("사회 선택")) return "사회 선택"; if(/사회|윤리|지리|역사|정치|법|경제/.test(s)) return "통합사회"; return "기타"; }
 function acTracks(sid,d){ if(typeof AC==="undefined") return []; const ms=dgMonths(d), core=dgCoreOf(d); return AC.courses((S.exam||{})[sid]).map(a=>({id:"ac:"+a.id,ac:1,subj:acRow(a.s,core),area:a.s,plat:"학원 수업",teacher:a.nm||"학원",course:a.bk||`${a.s} 학원`,stage:a.k||"학원",desc:AC.units(a).map(u=>u.t).join(" · "),from:a.from.slice(0,7),to:a.to?a.to.slice(0,7):mlToday().slice(0,7)})).filter(t=>t.from<=ms[11]&&t.to>=ms[0]); }
 const acHas=(sid,d,s)=>acTracks(sid,d).some(t=>t.subj===s&&t.to>=mlToday().slice(0,7));
-/* 수업일지 화면 — 저장한 일지를 수강생 모두의 학생 앱으로 */
-function acSendInfo(){ if(!LS||typeof AC==="undefined"||(typeof dsTeacher==="function"&&dsTeacher())) return null; const l=(S.lessons||{})[LS.cid+"__"+LS.date]; if(!l||!(l.unit||l.homework)) return null; const T=(l.roster||[]).filter(id=>activeStudents().some(x=>x.id===id)); return {l,T,N:T.filter(id=>AC.isNew(l,(S.exam||{})[id]))}; }
-function acSendHTML(){ const i=acSendInfo(); if(!i||!i.T.length) return ""; return `<div class="acts"><button class="btn ghost" type="button" id="lsSend"${i.N.length?"":" disabled"}>${i.N.length?`진도 · 과제 학생 앱에 보내기 (${i.N.length}명)`:"학생 앱에 보냈습니다"}</button></div>`; }
-function acSend(){ const i=acSendInfo(); if(!i||!i.N.length) return; if($("lsBar")&&$("lsBar").classList.contains("dirty")) return toast("고친 일지를 먼저 저장해 주세요","","warn"); if(!confirm(`학생 ${i.N.length}명의 학생 앱에 보냅니다.\n\n진도: ${i.l.unit||"(없음)"}\n과제: ${i.l.homework||"(없음)"}\n\n수업 내용과 특이사항은 보내지 않습니다.`)) return; Promise.all(i.N.map(id=>acPull(id,[i.l]))).then(()=>{ toast(`${i.N.length}명에게 보냈습니다`); renderLesson(); }); }
 
 </script>
 </body>
