@@ -1769,6 +1769,7 @@ button.dg-mb:hover{outline:2px solid var(--c);outline-offset:0}
     <div id="dgTop"></div>
     <div class="card ex-host" id="exTop" hidden></div>
     <div class="card ex-host" id="acTop" hidden></div>
+    <div class="card ex-host" id="mkTop" hidden></div>
     <div class="card ex-host" id="exGoal" hidden></div>
     <div id="ttView"></div>
     <div class="card" id="ttWeekExtra">
@@ -5064,7 +5065,7 @@ function tdSignals(s,key){
     if(nx&&nx<key&&!cs.some(x=>x.date>=nx)) out.push({c:"navy",w:1,t:"상담 예정일 지남",why:`원장 입시상담 다음 일정 <b>${tdMD(nx)}</b> — 아직 새 상담 기록이 없습니다.`}); }
   if(typeof tdExtraSignals==="function") out.push(...tdExtraSignals(s,key));
   if(typeof dgSignals==="function") out.push(...dgSignals(s,key)); // ★ 학습 설계 경보(2026-12-17)
-  if(typeof EX!=="undefined") out.push(...EX.signals((S.exam||{})[sid],key)); if(typeof AC!=="undefined") out.push(...AC.signals((S.exam||{})[sid],key)); // ★ 시험 범위 · 수행 마감(2026-12-26)
+  if(typeof EX!=="undefined") out.push(...EX.signals((S.exam||{})[sid],key)); if(typeof AC!=="undefined") out.push(...AC.signals((S.exam||{})[sid],key)); if(typeof MK!=="undefined") out.push(...MK.signals((S.exam||{})[sid],key)); // ★ 시험 범위 · 수행 마감(2026-12-26)
   return out;
 }
 function tdAvatar(n){ n=String(n||"?").trim(); return esc(n.length===3?n.slice(1):n.slice(0,2)); }
@@ -6918,13 +6919,14 @@ dsInitPay();
 </script>
 <!-- 순찰(촬영 · 전원 상태 · 기록) 2026-12-25 — 로그인보다 먼저 붙어야 해서 fbInit 앞에 둔다 -->
 <link rel="stylesheet" href="patrol.css?v=2">
-<link rel="stylesheet" href="exams.css?v=4">
+<link rel="stylesheet" href="exams.css?v=5">
 <script src="patrol.js?v=4"></script>
 <!-- 고1 · 고2 인강 목록 — 학생 앱도 같은 파일을 읽는다 -->
 <script src="lectures12.js?v=1"></script>
 <!-- 시험 4주 계획 · 수행평가 — 학생 앱도 같은 파일을 읽는다 -->
 <script src="exams.js?v=3"></script>
 <script src="academy.js?v=2"></script>
+<script src="mocks.js?v=1"></script>
 <script>fbInit();</script>
   <div id="scPrintArea" class="pr-area"></div>
 <style>
@@ -7707,7 +7709,7 @@ function dgSplit(t,w){ const T=+t.total; if(!(T>0)||!t.from||!t.to) return null;
 function dgFillWeeks(box,d,A){ let n=0; box.querySelectorAll("[data-wt]").forEach(e=>{ if(e.value.trim()||e.disabled) return; const [w,id]=e.dataset.wt.split("|"), t=A.find(x=>x.id===id), s=t&&dgSplit(t,w); if(!s) return; e.value=s.text; const p=box.querySelector(`[data-wp="${w}|${id}"]`); if(p&&p.value==="") p.value=s.pct; e.classList.add("dg-new"); n++; });
   toast(n?`빈 칸 ${n}개를 강의 수로 나눴습니다 — 보고 고친 뒤 «저장»을 누르세요`:"나눌 빈 칸이 없습니다 — 총 강의 수가 적힌 커리만 나눕니다"); return n; }
 /* 이번 주에 할 강의 — 주간 시간표 칸에서 눌러 넣는다 */
-function dgWeekPicks(sid,w){ const d=dgGet(sid), WG=((d.weeks||{})[w]||{}).goals||{}; return dgActive(d,w.slice(0,7)).concat(dgActive(d,ttAdd(w,6).slice(0,7))).filter((t,i,a)=>a.findIndex(x=>x.id===t.id)===i).map(t=>{ const g=(WG[t.id]||{}).text||((dgSplit(t,w)||{}).text)||""; return {subj:t.subj,area:t.area||"",text:(t.course.replace(/^\[(고1·2 수능개념|20\d\d[^\]]*)\]\s*/,"")+(g&&!g.includes(t.course)?" "+g:"")).trim()}; }).concat(typeof EX==="undefined"?[]:EX.weekLines((S.exam||{})[sid],w).map(l=>({subj:l.s.s,area:"",text:`[시험 준비] ${l.p.t}${l.p.u?" — "+l.p.u:""}${l.p.tip?" · "+l.p.tip:""}`}))).concat(typeof AC==="undefined"?[]:AC.weekLines((S.exam||{})[sid],w).map(l=>({subj:l.s,area:"",text:l.t}))); }
+function dgWeekPicks(sid,w){ const d=dgGet(sid), WG=((d.weeks||{})[w]||{}).goals||{}; return dgActive(d,w.slice(0,7)).concat(dgActive(d,ttAdd(w,6).slice(0,7))).filter((t,i,a)=>a.findIndex(x=>x.id===t.id)===i).map(t=>{ const g=(WG[t.id]||{}).text||((dgSplit(t,w)||{}).text)||""; return {subj:t.subj,area:t.area||"",text:(t.course.replace(/^\[(고1·2 수능개념|20\d\d[^\]]*)\]\s*/,"")+(g&&!g.includes(t.course)?" "+g:"")).trim()}; }).concat(typeof EX==="undefined"?[]:EX.weekLines((S.exam||{})[sid],w).map(l=>({subj:l.s.s,area:"",text:`[시험 준비] ${l.p.t}${l.p.u?" — "+l.p.u:""}${l.p.tip?" · "+l.p.tip:""}`}))).concat(typeof AC==="undefined"?[]:AC.weekLines((S.exam||{})[sid],w).map(l=>({subj:l.s,area:"",text:l.t}))).concat(typeof MK==="undefined"?[]:MK.weekLines((S.exam||{})[sid],w).map(l=>({subj:l.s,area:"",text:l.t}))); }
 
 /* ── 한 번에 짜기(고1 · 2) — 과목마다 «EBSi 길»의 수준을 고르거나, 다른 플랫폼 강사를 고른다 ── */
 function dgQuick12(sid){
@@ -7765,9 +7767,10 @@ function exCopy(sid,kind,item){
   Promise.all(T.map(x=>exSave(x.id,EX.share(kind,item,(S.exam||{})[x.id])))).then(()=>toast(`${T.length}명에게 넣었습니다`));
 }
 function exRender(){
-  const box=$("exTop"); if(!box||typeof EX==="undefined") return; const sid=($("scStudent")||{}).value||""; const gb=$("exGoal"); box.hidden=!sid; if(!sid){ box.innerHTML=""; if(gb){ gb.hidden=true; gb.innerHTML=""; } const ab=$("acTop"); if(ab){ ab.hidden=true; ab.innerHTML=""; } return; }
+  const box=$("exTop"); if(!box||typeof EX==="undefined") return; const sid=($("scStudent")||{}).value||""; const gb=$("exGoal"); box.hidden=!sid; if(!sid){ box.innerHTML=""; if(gb){ gb.hidden=true; gb.innerHTML=""; } for(const q of ["acTop","mkTop"]){ const ab=$(q); if(ab){ ab.hidden=true; ab.innerHTML=""; } } return; }
   EX.mount(box,{data:()=>(S.exam||{})[sid]||{},save:(p,m)=>exSave(sid,p,m),today:mlToday(),gr:dgNowGr(sid),copy:(k,it)=>exCopy(sid,k,it),eye:"sec-eyebrow"});
   { const ab=$("acTop"); if(ab&&typeof AC!=="undefined"){ ab.hidden=false; AC.panel(ab,acCtx(sid)); } }
+  { const mb=$("mkTop"); if(mb&&typeof MK!=="undefined"){ const gr=dgNowGr(sid); mb.hidden=!gr&&!MK.rounds((S.exam||{})[sid]).length; if(!mb.hidden) MK.panel(mb,{data:()=>(S.exam||{})[sid]||{},save:(p,m)=>exSave(sid,p,m),today:mlToday(),gr,eye:"sec-eyebrow"}); else mb.innerHTML=""; } }
   const g=((S.students||[]).find(x=>x.id===sid)||{}).grade;
   EX.mountGoal(gb,{data:()=>(S.exam||{})[sid]||{},save:(p,m)=>exSave(sid,p,m),today:mlToday(),gy:{"예비고1":.5,"고1":1,"고2":2,"고3":3}[g]||0,eye:"sec-eyebrow"});
 }

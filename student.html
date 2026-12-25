@@ -9,9 +9,10 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="lectures12.js?v=1"></script>
-<link rel="stylesheet" href="exams.css?v=4">
+<link rel="stylesheet" href="exams.css?v=5">
 <script src="exams.js?v=3"></script>
 <script src="academy.js?v=2"></script>
+<script src="mocks.js?v=1"></script>
 <style>
 :root{
   --ink:#22304f;--ink-2:#33446b;--gold:#b08840;--gold-soft:#e8dcc2;
@@ -573,6 +574,7 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
     <!-- 2026-12-26 «다가오는 학교 일정»(입시앱)은 이 카드로 합쳤다 -->
     <div class="card ex-host" id="exTd" hidden></div>
     <div class="card ex-host" id="acTd" hidden></div>
+    <div class="card ex-host" id="mkTd" hidden></div>
     <div class="card dgs-td" id="dgTdCard" hidden></div>
     <div class="card">
       <div class="eyebrow">TODAY'S PLAN</div>
@@ -689,6 +691,7 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
 
   <!-- 성적 -->
   <section id="tab-mock" hidden>
+    <div class="card ex-host" id="mkStu" hidden></div>
     <div class="card ex-host" id="exGoal" hidden></div>
     <div class="card">
       <div class="eyebrow">MOCK EXAM</div>
@@ -1560,17 +1563,20 @@ function setVocaGo(url){
      못 받으면 그냥 보카 첫 화면(접속 코드·PIN)으로 연다. */
   const sso=!!(ME&&ME.vocaId);
   if(hint) hint.textContent= sso? "써밋 보카가 새 창에서 열립니다 · 다시 로그인하지 않아도 됩니다" : "써밋 보카가 새 창에서 열립니다 · 접속코드와 PIN으로 로그인하세요";
-  a.onclick= sso? async(e)=>{
-    e.preventDefault(); let w=null; try{ w=window.open("","_blank"); }catch(_){ w=null; }
-    const go=(u)=>{ if(w) w.location.href=u; else location.href=u; };
-    try{
-      const x=await ipsiCall("ssoToVoca",{idToken:await auth.currentUser.getIdToken()});
-      if(x.ok&&x.code) go(`${url}#sso=${encodeURIComponent(x.code)}`);
-      else { toast(x.까닭||"접속 코드와 PIN으로 로그인해 주세요"); go(url); }
-    }catch(_){ toast("접속 코드와 PIN으로 로그인해 주세요"); go(url); }
-  } : null;
+  a.onclick= sso? (e)=>{ e.preventDefault(); vocaOpen("",url); } : null;
   if(url){ a.href=url; a.style.display="block"; if(hint)hint.style.display="block"; }
   else { a.style.display="none"; if(hint)hint.style.display="none"; }
+}
+/* 보카 열기 — 접속 코드가 적힌 학생은 표를 받아 PIN 없이. more 는 «어디로 갈지»(mock=…&q=…) */
+async function vocaOpen(more,url){
+    url=url||"https://summit-wordtest.web.app/app"; const tail=more?"&"+more:"", bare=more?url+"#"+more:url; let w=null; try{ w=window.open("","_blank"); }catch(_){ w=null; }
+    const go=(u)=>{ if(w) w.location.href=u; else location.href=u; };
+    if(!(ME&&ME.vocaId)) return go(bare);
+    try{
+      const x=await ipsiCall("ssoToVoca",{idToken:await auth.currentUser.getIdToken()});
+      if(x.ok&&x.code) go(`${url}#sso=${encodeURIComponent(x.code)}${tail}`);
+      else { toast(x.까닭||"접속 코드와 PIN으로 로그인해 주세요"); go(bare); }
+    }catch(_){ toast("접속 코드와 PIN으로 로그인해 주세요"); go(bare); }
 }
 /* ── 공부 타이머 (2026-11-24) ────────────────────────────────
    ★ 시작 «시각»을 저장하고 지금 시각에서 뺀다 — 휴대폰이 잠기거나 새로 고쳐도 시간이 틀리지 않는다.
@@ -1686,10 +1692,12 @@ function scRender(){ exMirror(); exRender(); }
 /* ===================================================== 시험 · 수행평가 (2026-12-26) — 그리기 · 셈은 exams.js.
    ★ 입시앱 «이번 주»에 적은 시험 · 수행 · 제출은 여기에 함께 보인다. 학습관 선생님도 보도록 바뀌었을 때만 ipsi 로 옮겨 적는다(같은 학생 · 같은 학원). */
 function exSave(patch,msg){ if(!SID) return; return db.collection("progress").doc(SID+"__exam").set(Object.assign({sid:SID,kind:"exam"},patch),{merge:true}).then(()=>{ if(msg) toast(msg); }).catch(fbErr); }
+/* 학평에서 틀린 지문 → 보카의 그 회차 · 그 지문 단어(보카 mockgo.v1.js 가 받는다) */
+function mkVoca(r,q){ vocaOpen("mock="+encodeURIComponent(`고${r.g}-${r.y}-${String(r.m).padStart(2,"0")}`)+"&q="+q.join(",")); }
 function exMirror(){ if(!IPSI.ok||!S.examOk) return; const f=v=>[v.kind,v.title,v.subject,v.date,v.scope,v.done?1:0].join("|"), L=(IPSI.일정||[]).filter(v=>/시험|수행|제출/.test(v.kind||"")).map(v=>({kind:v.kind,title:v.title||"",subject:v.subject||"",date:v.date,scope:v.scope||"",done:!!v.done})), O=(S.exam||{}).ipsi||[];
   if(L.map(f).join("\n")!==O.map(f).join("\n")) exSave({ipsi:L}); }
 function exCtx(){ const g=gradeNum(); return {data:()=>S.exam||{},save:exSave,today:todayISO(),gr:g<3?g:0,low:g<3,go:()=>{ switchTab("sched"); const e=$("exStu"); if(e) e.scrollIntoView({block:"start"}); window.scrollBy(0,-76); }}; }
-function exRender(){ if(typeof EX==="undefined"||!SID) return; const h=$("exStu"), c=exCtx(), x=c.data(); if(h&&!c.low&&!EX.exams(x).length&&!EX.perfs(x).length) h.parentNode.appendChild(h); /* 고3 · N수는 적은 것이 없으면 맨 아래에 */ EX.mount($("exStu"),exCtx()); EX.mountToday($("exTd"),exCtx()); if(typeof AC!=="undefined"){ const go=()=>{ switchTab("sched"); const e=$("acStu"); if(e) e.scrollIntoView({block:"start"}); window.scrollBy(0,-76); }; AC.panel($("acStu"),Object.assign(exCtx(),{go})); AC.today($("acTd"),Object.assign(exCtx(),{go})); } EX.mountGoal($("exGoal"),Object.assign(exCtx(),{stu:1,grades:IPSI.ok?IPSI.내신||[]:[],gy:{"예비고1":.5,"고1":1,"고2":2,"고3":3}[(ME||{}).grade]||0})); }
+function exRender(){ if(typeof EX==="undefined"||!SID) return; const h=$("exStu"), c=exCtx(), x=c.data(); if(h&&!c.low&&!EX.exams(x).length&&!EX.perfs(x).length) h.parentNode.appendChild(h); /* 고3 · N수는 적은 것이 없으면 맨 아래에 */ EX.mount($("exStu"),exCtx()); EX.mountToday($("exTd"),exCtx()); if(typeof AC!=="undefined"){ const go=()=>{ switchTab("sched"); const e=$("acStu"); if(e) e.scrollIntoView({block:"start"}); window.scrollBy(0,-76); }; AC.panel($("acStu"),Object.assign(exCtx(),{go})); AC.today($("acTd"),Object.assign(exCtx(),{go})); } if(typeof MK!=="undefined"){ const b=$("mkStu"), k=Object.assign(exCtx(),{voca:mkVoca,go:()=>{ switchTab("mock"); b.scrollIntoView({block:"start"}); window.scrollBy(0,-76); }}); b.hidden=!c.low&&!MK.rounds(x).length; if(!b.hidden) MK.panel(b,k); MK.today($("mkTd"),k); } EX.mountGoal($("exGoal"),Object.assign(exCtx(),{stu:1,grades:IPSI.ok?IPSI.내신||[]:[],gy:{"예비고1":.5,"고1":1,"고2":2,"고3":3}[(ME||{}).grade]||0})); }
 function tmStop(run){
   const now=Date.now(); let min=Math.round((now-run.s)/60000), cut=false;
   if(min>TM_CAP){ min=TM_CAP; cut=true; }
