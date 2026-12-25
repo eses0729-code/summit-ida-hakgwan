@@ -8,6 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="lectures12.js?v=1"></script>
 <style>
 :root{
   --ink:#22304f;--ink-2:#33446b;--gold:#b08840;--gold-soft:#e8dcc2;
@@ -381,6 +382,18 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
 #dgStu .titem{margin-bottom:7px}
 .dgs-sj{display:inline-block;font-size:10.5px;font-weight:900;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:0 7px;margin-right:3px}
 .dgs-pc{color:var(--ink);font-weight:800}
+.lf-r{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.lf-c{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;min-height:38px}
+.lf-c.on{background:#16294A;border-color:#16294A;color:#fff}
+.lf-n{font-size:12.5px;color:var(--muted);margin:-2px 0 10px;line-height:1.55}
+.lf-p{list-style:none;margin:0 0 6px;padding:0;counter-reset:lf}
+.lf-p li{position:relative;padding:9px 0 9px 58px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.5}
+.lf-p li:first-child{border-top:0}
+.lf-p .m{position:absolute;left:0;top:10px;width:50px;font-size:12px;font-weight:800;color:#3E5F99}
+.lf-p small{display:block;color:var(--muted);font-size:12px}
+.lf-t{border-top:1px solid var(--line);padding:2px 0}.lf-t summary{cursor:pointer;padding:10px 0;font-size:14px;font-weight:800;color:var(--ink)}.lf-t summary small{font-weight:600;color:var(--muted);margin-left:6px}
+.lf-t ul{list-style:none;margin:0 0 10px;padding:0;font-size:13px;line-height:1.5}.lf-t li{padding:5px 0 5px 10px;border-left:3px solid #C5D3EA;margin-bottom:5px}.lf-t li small{color:var(--muted);display:block}
+.lf-a{display:inline-block;margin-top:8px;font-size:13px;font-weight:800;color:#3E5F99}
 .dgs-ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.5}
 .dgs-yr{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 .dgs-yr summary{cursor:pointer;font-size:13px;font-weight:800;color:var(--ink)}
@@ -662,6 +675,12 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
       <h2>연간 스케줄</h2>
       <div class="hint">시기별 학습 계획입니다.</div>
       <div id="rmBody"></div>
+    </div>
+    <div class="card" id="lfCard" hidden>
+      <div class="eyebrow">LECTURES</div>
+      <h2>내 학년 강의 찾아보기</h2>
+      <div class="hint">고1 · 고2가 들을 수 있는 인강을 과목별로 모았습니다. 무엇을 들을지는 멘토 선생님과 정하고, 정한 강의는 위 학습 설계에 섭니다.</div>
+      <div id="lfBox"></div>
     </div>
   </section>
 
@@ -1291,7 +1310,7 @@ const STAGES=[
   use:"이 리포트가 <b>다음 사이클의 출발점</b>이 됩니다."},
 ];
 const ORDER={1:["s0","s1","s2","s3","s4","s7"],2:["s0","s1","s2","s3","s4","s5","s7"],3:["s0","s1","s2","s4","s5","s6","s7"]};
-function gradeNum(){ const g=(ME&&ME.grade)||"고2"; if(g==="고1")return 1; if(g==="고2")return 2; return 3; }
+function gradeNum(){ const g=(ME&&ME.grade)||"고2"; if(g==="고1"||g==="예비고1")return 1; if(g==="고2")return 2; return 3; }
 function cdSeq(){ return (ORDER[gradeNum()]||ORDER[2]).map(id=>STAGES.find(s=>s.id===id)); }
 function cdStat(id){ const st=(S.conductor.stages||{})[id]; return st&&st.status?st.status:"wait"; }
 function cdNote(id){ const st=(S.conductor.stages||{})[id]; return st&&st.note?st.note:""; }
@@ -1799,7 +1818,7 @@ function dgpYmd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart
 function dgpMon(iso){ const d=new Date(iso+"T00:00"); d.setDate(d.getDate()-((d.getDay()+6)%7)); return dgpYmd(d); }
 function dgpAdd(iso,n){ const d=new Date(iso+"T00:00"); d.setDate(d.getDate()+n); return dgpYmd(d); }
 function dgpEsc(s){ return (s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-function dgpSpan(t){ const e=new Date(+t.to.slice(0,4),+t.to.slice(5,7),0); return [t.from+"-01",dgpYmd(e)]; }
+function dgpSpan(t){ const e=dgpYmd(new Date(+t.to.slice(0,4),+t.to.slice(5,7),0)), a=t.from+"-01"; return [t.on&&t.on>a&&t.on<=e?t.on:a,e]; }   // on = 달 가운데에 넣은 커리는 넣은 날부터 센다(2026-12-26)
 /* P = {월요일:{tid:n}} — upto(월요일)까지 가장 늦게 적은 값 */
 function dgpActual(t,P,upto){ let v=null,bw=""; Object.keys(P||{}).forEach(w=>{ if(w>upto) return; const x=(P[w]||{})[t.id]; if(x!=null&&x!==""&&w>=bw){ bw=w; v=+x; } }); return v==null?null:{n:v,w:bw}; }
 function dgpPlan(t,d,asOf){
@@ -1842,8 +1861,8 @@ function dgpBar(st){
    · 이번 주 목표 3택 — done/part/miss 에 "d:{tid}"(기존 할 일 체크와 같은 줄)
    · 진도 «지금 몇 강까지» — dgp:{tid:n} (merge 로 적어 3택 줄을 지우지 않는다)
    ★ 2단계(같은 날): «오늘» 첫 화면에 «이번 주 목표» 카드 — 체크 · 진도 · 지난주 남은 체크 · 수능 D-day */
-const DGS_COL={"국어":"#B23F2A","수학":"#1F4FA3","영어":"#0E7A5F","한국사":"#7A5A12","통합사회":"#6B3FA0","통합과학":"#0F6F86"};
-const DGS_ORDER=["국어","수학","영어","한국사","통합사회","통합과학"];
+const DGS_COL={"국어":"#B23F2A","수학":"#1F4FA3","영어":"#0E7A5F","한국사":"#7A5A12","통합사회":"#6B3FA0","통합과학":"#0F6F86","사회 선택":"#8A4B9C","과학 선택":"#2E7A8F"};
+const DGS_ORDER=["국어","수학","영어","사회 선택","과학 선택","한국사","통합사회","통합과학"];
 const DGS_SUNEUNG={2026:"2026-11-19",2027:"2027-11-18"};
 const dgsMon=ym=>(+ym.slice(5))+"월";
 function dgsPeriod(t){ return t.from===t.to? dgsMon(t.from) : `${dgsMon(t.from)}–${dgsMon(t.to)}`; }
@@ -1875,7 +1894,7 @@ function dgsTodayRender(){
   const goals=A.filter(t=>(WG[t.id]||{}).text), done=goals.filter(t=>markOf(w,"d:"+t.id)).length, left=goals.length-done;
   const pw=dgpAdd(w,-7), PG=((d.weeks||{})[pw]||{}).goals||{};
   const pl=Object.keys(PG).map(id=>(d.tracks||[]).find(t=>t.id===id)).filter(t=>t&&(PG[t.id]||{}).text&&!markOf(pw,"d:"+t.id));
-  const sd=DGS_SUNEUNG[d.sy], dd=sd?Math.ceil((new Date(sd+"T00:00")-new Date(today+"T00:00"))/864e5):null;
+  const sd=d.gr===1||d.gr===2?"":DGS_SUNEUNG[d.sy], dd=sd?Math.ceil((new Date(sd+"T00:00")-new Date(today+"T00:00"))/864e5):null;
   const late=A.map(t=>({t,st:dgpStatus(t,d,S.dgProg||{},today)})).filter(x=>x.st&&x.st.gapW!=null&&x.st.gapW>=1&&x.st.actual<x.st.total);
   let h=`<div class="eyebrow">THIS WEEK</div><div class="dgs-top"><h2>이번 주 목표 <small>${esc(weekLabel(w))}</small></h2>${dd!=null&&dd>=0?`<span class="dgs-dd">수능 D-${dd}</span>`:""}</div>`;
   if(goals.length) h+=`<div class="dgs-sum${dow>=4&&left?" warn":""}">${left?`${goals.length}개 중 <b>${done}개</b> 체크 · ${dow>=4?`일요일까지 <b>${left}개</b> 남았어요`:`남은 ${left}개`}`:`이번 주 목표 <b>${goals.length}개</b>를 모두 체크했어요`}</div>`;
@@ -1889,6 +1908,7 @@ function dgsTodayRender(){
 }
 /* ── «스케줄» 탭 카드 (주 넘기기 따라감) ── */
 function dgStuRender(){
+  lfRender();
   const card=$("dgStuCard"), box=$("dgStu"); if(!card||!box) return;
   const d=S.design; if(!d||!(d.tracks||[]).length){ card.style.display="none"; return; }
   card.style.display="";
@@ -1900,11 +1920,38 @@ function dgStuRender(){
   if(ml.length) h+=`<div class="dgs-h">${dgsMon(ym)} 목표</div><ul class="dgs-ul">${ml.map(t=>{ const g=MG[t.id]; return `<li>${dgsChip(t.subj)} <b>${esc(t.course)}</b> — ${esc(g.text||"")}${g.pct!=null&&g.pct!==""?` <b class="dgs-pc">${esc(g.pct)}%</b>`:""}</li>`; }).join("")}</ul>`;
   const by={}; (d.tracks||[]).forEach(t=>(by[t.subj]=by[t.subj]||[]).push(t));
   const subs=Object.keys(by).sort((a,b)=>{ const x=DGS_ORDER.indexOf(a),y=DGS_ORDER.indexOf(b); return (x<0?99:x)-(y<0?99:y); });
-  h+=`<details class="dgs-yr"${A.length?"":" open"}><summary>한 해 커리 전체 보기 <small>${d.sy?`${d.sy}년 11월 수능까지`:""}</small></summary>`;
+  h+=`<details class="dgs-yr"${A.length?"":" open"}><summary>한 해 커리 전체 보기 <small>${d.sy?(d.gr===1||d.gr===2?`고${d.gr} · ${d.sy-1}년 12월 ~ ${d.sy}년 11월`:`${d.sy}년 11월 수능까지`):""}</small></summary>`;
   subs.forEach(s=>{ h+=`<div class="dgs-s">${dgsChip(s)}</div><ul class="dgs-ul">`+by[s].sort((a,b)=>a.from<b.from?-1:1).map(t=>{ const on=t.from<=now&&now<=t.to, past=t.to<now, st=dgpStatus(t,d,S.dgProg||{},todayISO());
       return `<li class="${on?"now":past?"past":""}"><span class="p">${dgsPeriod(t)}</span><b>${esc(t.course)}</b> <small>${esc(t.teacher||"")}</small>${on?' <span class="dgs-now">지금</span>':""}${st&&st.actual!=null?` <small class="dgs-pg">${dgpNum(st.actual)}/${dgpNum(st.total)}${esc(st.unit)}</small>`:""}${t.desc?`<div class="ds">${esc(t.desc)}</div>`:""}</li>`; }).join("")+`</ul>`; });
   h+=`</details>`;
   box.innerHTML=h; dgsBind(box);
+}
+
+/* ===================================================== 내 학년 강의 찾아보기 (2026-12-26) — 고1 · 고2(예비고1 포함)만. 목록은 lectures12.js.
+   읽기만 한다(저장 없음 · 서버 읽기 없음). 고르는 것은 멘토와 — 그래서 «신청» 같은 단추는 두지 않는다. */
+const LF={g:0,s:"",p:"길",lv:"기본",a:""};
+function lfGrade(){ const d=S.design; if(d&&(d.gr===1||d.gr===2)) return d.gr; const g=(ME&&ME.grade)||""; return g==="예비고1"||g==="고1"?1:g==="고2"?2:0; }
+function lfRender(){
+  const card=$("lfCard"), box=$("lfBox"); if(!card||!box||typeof L12==="undefined") return;
+  const g0=lfGrade(); if(!g0){ card.hidden=true; return; } card.hidden=false;
+  if(!LF.g) LF.g=g0; const SB=L12.SUBJ[LF.g]; if(!SB.includes(LF.s)){ LF.s=SB[0]; LF.a=""; }
+  const chip=(k,v,l,on)=>`<button type="button" class="lf-c${on?" on":""}" aria-pressed="${!!on}" data-lf="${k}" data-v="${esc(v)}">${esc(l)}</button>`, mon=(a,b)=>a===b?`${a}월`:`${a}–${b}월`;
+  let h=`<div class="lf-r">${[1,2].map(x=>chip("g",x,"고"+x,LF.g===x)).join("")}</div><div class="lf-r">${SB.map(x=>chip("s",x,x,LF.s===x)).join("")}</div>`;
+  if(L12.AREAS[LF.s]) h+=`<div class="lf-r">${L12.AREAS[LF.s].map(x=>chip("a",x,x,LF.a===x)).join("")}</div>`;
+  h+=`<div class="lf-r">${[["길","무료 EBSi 길"]].concat(L12.PLAT.map(x=>[x,x])).map(([v,l])=>chip("p",v,l,LF.p===v)).join("")}</div>`;
+  if(LF.p==="길"){
+    h+=`<div class="lf-r">${L12.LV.map(x=>chip("lv",x,x,LF.lv===x)).join("")}</div><div class="lf-n"><b>${esc(LF.lv)}</b> — ${esc(L12.LVT[LF.lv])}. 써밋이 제안하는 순서이고, 달은 학교 시험 범위에 맞춰 바뀔 수 있습니다.</div>`;
+    const P=L12.path(LF.g,LF.s,LF.lv,LF.a?[LF.a]:null);
+    h+=P.length?`<ol class="lf-p">${P.map(x=>`<li><span class="m">${mon(x.from,x.to)}</span><b>${esc(x.c.n)}</b><small>${esc(x.teacher)}${x.c.k?` · ${x.c.k}강`:""} · ${esc(x.c.st)}</small></li>`).join("")}</ol>`:`<div class="empty">이 과목은 다른 수준을 골라 보세요.</div>`;
+  } else {
+    const T=L12.pool(LF.s,LF.p,LF.g).map(t=>Object.assign({},t,{c:LF.a?t.c.filter(c=>c.a===LF.a):t.c})).filter(t=>t.c.length);
+    h+=T.length?T.map(t=>`<details class="lf-t"><summary>${esc(t.n)}<small>${t.c.length}강좌</small></summary><ul>${t.c.map(c=>`<li><b>${esc(c.n)}</b><small>${esc(c.a)} · ${esc(c.st)}${c.k?` · ${c.k}강`:""}${c.d?` · ${esc(c.d)}`:""}</small></li>`).join("")}</ul></details>`).join(""):`<div class="empty">확인한 강좌가 없습니다. 다른 곳을 골라 보세요.</div>`;
+    if(LF.p!=="강남구청"&&LF.p!=="EBSi") h+=`<div class="lf-n" style="margin-top:8px">수강권이 있어야 들을 수 있는 유료 사이트입니다.</div>`;
+  }
+  const p=LF.p==="길"?"EBSi":LF.p;
+  h+=`<a class="lf-a" href="${esc(L12.link(p,LF.s))}" target="_blank" rel="noopener">${esc(p)} 강좌 목록 열기 →</a><div class="lf-n" style="margin:6px 0 0">${esc(L12.AT.replace(/-/g,"."))} 강좌 목록 화면에서 확인한 이름입니다. 그 뒤 바뀌었을 수 있습니다.</div>`;
+  box.innerHTML=h;
+  box.querySelectorAll("[data-lf]").forEach(b=>b.onclick=()=>{ const k=b.dataset.lf, v=b.dataset.v; if(k==="g") LF.g=+v; else if(k==="a") LF.a=LF.a===v?"":v; else LF[k]=v; if(k==="s"||k==="g") LF.a=""; lfRender(); const q=box.querySelector(`[data-lf="${k}"][data-v="${CSS.escape(v)}"]`); if(q) q.focus({preventScroll:true}); });
 }
 
 </script>

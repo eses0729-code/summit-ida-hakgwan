@@ -1291,6 +1291,15 @@ body .grp-tabs button.on::after{background:#E5451F}
 .dg-rows th{text-align:left;font-size:11.5px;color:#5E6673;padding:4px;border-bottom:1px solid #DCE1EA}
 .dg-rows td{padding:4px;border-bottom:1px solid #F1F3F6}
 .dg-rows select{padding:5px 6px!important;font-size:12.5px!important}
+/* 고1 · 고2 학습 설계 (2026-12-26) */
+.dg-et.nae{background:#FBF0F4;color:#96365A;border-color:#E3B9C8}
+.dg-ld{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;font-size:12px;color:#16294A;min-height:46px}
+.dg-ld i{display:block;width:60%;max-width:34px;background:#7F9BC8;border-radius:3px 3px 0 0}.dg-ld b{font-weight:900;line-height:1.1}.dg-ld small{font-size:10px;color:#7C8494;line-height:1}
+.dg-lvt{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:#5E6673;margin:0 0 10px}.dg-lvt b{color:#16294A}
+.dg-ars{margin-bottom:6px}.dg-ars .dg-chip,.dg-lvs .dg-chip{margin:0 4px 4px 0;padding:5px 10px}
+.dg-new{background:#FFF8E8!important}
+.dg-pk{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.dg-pk button{border:1px solid #C5D3EA;background:#EEF2F8;border-radius:8px;padding:6px 9px;font:inherit;font-size:12px;color:#16294A;cursor:pointer;text-align:left}.dg-pk button b{color:#3E5F99;margin-right:4px}
+.dg-lvs{white-space:nowrap}.dg-ars{max-width:290px}.dg-cl12{display:flex;flex-wrap:wrap;gap:5px}
 .dg-sug{font-size:10.5px;font-weight:800;color:#8A5A00;background:#FFF4DC;border-radius:4px;padding:0 4px}
 @media (max-width:640px){
   .dg-wr{grid-template-columns:1fr}
@@ -6474,11 +6483,12 @@ function ttModal(title,sub,body,onOk,onDel){
 }
 function ttEditCell(sid,w,key){
   const g=ttEditGrid(sid,w); const [si,di]=key.split("-").map(Number); const c=Object.assign({t:"study",subj:"",h:"",start:"",end:"",items:[],tone:"",time:""},(g.cells||{})[key]||{});
-  const SUBJ=["국어","수학","영어","탐구Ⅰ","탐구Ⅱ","물리학","화학","생명과학","지구과학","한국사","사회"];
+  const low=dgLow(dgGet(sid)), SUBJ=low?["국어","수학","영어","한국사","통합사회","통합과학"].concat(dgGet(sid).gr===2?["사회와 문화","현대사회와 윤리","세계시민과 지리","세계사","물리학","화학","생명과학","지구과학"]:[]):["국어","수학","영어","탐구Ⅰ","탐구Ⅱ","물리학","화학","생명과학","지구과학","한국사","사회"], picks=dgWeekPicks(sid,w);
   const body=`<label>종류</label><div class="tt-kind"><button type="button" data-t="study">공부 칸</button><button type="button" data-t="away">학원 · 학교 · 식사(회색)</button></div>
    <div data-sec="study"><label>과목 <span style="font-weight:600;color:#7C8494">— 두 과목이면 «물리·화학»처럼 가운뎃점으로</span></label><input id="ttS" list="ttSubjL" value="${ttE(c.subj)}"><datalist id="ttSubjL">${SUBJ.map(s=>`<option value="${s}">`).join("")}</datalist>
    <div class="r3"><div><label>시작</label><input id="ttA" type="time" value="${ttE(c.start)}"></div><div><label>끝</label><input id="ttB" type="time" value="${ttE(c.end)}"></div><div><label>시간 나눔(선택)</label><input id="ttH" placeholder="2+2" value="${ttE(c.h)}"></div></div>
    <label>할 일 — 한 줄에 하나 (교재 · 분량)</label><textarea id="ttI" rows="4" placeholder="수분감 대수 1강&#10;유사 문항 3개">${ttE((c.items||[]).join("\n"))}</textarea>
+   ${picks.length?`<label>학습 설계에서 넣기 <span style="font-weight:600;color:#7C8494">— 누르면 위 칸에 적힙니다</span></label><div class="dg-pk">${picks.map((x,i)=>`<button type="button" data-pk="${i}"><b>${ttE(x.subj)}</b>${ttE(x.text)}</button>`).join("")}</div>`:""}
    <label>색</label><div class="tt-tone"><button type="button" data-tone="" style="background:#fff">흰색</button><button type="button" data-tone="blue" style="background:#EEF1F9">파랑</button><button type="button" data-tone="red" style="background:#FCEFEE;color:#B23F2A">빨강 · 먼저 챙길 과목</button></div></div>
    <div data-sec="away"><label>이름</label><input id="ttAw" value="${ttE(c.t==="away"?c.subj:"학원")}"><label>시간 (예: 18–20시)</label><input id="ttAt" value="${ttE(c.time)}"></div>`;
   const sl=(g.slots||[])[si]||{};
@@ -6494,6 +6504,7 @@ function ttEditCell(sid,w,key){
   const setTone=v=>{ m.dataset.tone=v; m.querySelectorAll("[data-tone]").forEach(b=>b.classList.toggle("on",b.dataset.tone===v)); };
   m.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>setT(b.dataset.t));
   m.querySelectorAll("[data-tone]").forEach(b=>b.onclick=()=>setTone(b.dataset.tone));
+  m.querySelectorAll("[data-pk]").forEach(b=>b.onclick=()=>{ const x=picks[+b.dataset.pk], I=m.querySelector("#ttI"), Sj=m.querySelector("#ttS"); I.value=(I.value.trim()?I.value.trim()+"\n":"")+x.text; if(!Sj.value.trim()) Sj.value=/선택$/.test(x.subj)&&x.area?x.area:x.subj; });
   setT(c.t||"study"); setTone(c.tone||(String(c.subj).includes("수학")?"blue":""));
 }
 function ttEditFixed(sid,w,di){
@@ -6904,6 +6915,8 @@ dsInitPay();
 <!-- 순찰(촬영 · 전원 상태 · 기록) 2026-12-25 — 로그인보다 먼저 붙어야 해서 fbInit 앞에 둔다 -->
 <link rel="stylesheet" href="patrol.css?v=2">
 <script src="patrol.js?v=4"></script>
+<!-- 고1 · 고2 인강 목록 — 학생 앱도 같은 파일을 읽는다 -->
+<script src="lectures12.js?v=1"></script>
 <script>fbInit();</script>
   <div id="scPrintArea" class="pr-area"></div>
 <style>
@@ -6952,11 +6965,13 @@ const DG_SUBJ=[
   {k:"한국사", areas:[]},
   {k:"통합사회",areas:[]},
   {k:"통합과학",areas:[]},
+  {k:"사회 선택",areas:["사회와 문화","현대사회와 윤리","세계시민과 지리","세계사"]},
+  {k:"과학 선택",areas:["물리학","화학","생명과학","지구과학"]},
   {k:"제2외국어 · 한문",areas:[]},
   {k:"기타",   areas:[]}
 ];
 const DG_PLAT=["메가스터디","대성마이맥","이투스","EBSi","강남구청","독학 · 교재","학원 수업","기타"];
-const DG_STAGES=["입문","개념","기출","적용 · N제","심화","EBS 연계","파이널","실전 모의고사","복습"];
+const DG_STAGES=["입문","개념","기출","적용 · N제","심화","EBS 연계","파이널","실전 모의고사","복습","내신 · 교과서","시험 직전","학평 · 모의"];
 /* 써밋 제안 시기 — 12월 시작 · 11월 수능 기준(N수 한 해). 강사 공지가 아니다.
    2028: 6월 모평 → 8월 말 모평 → 수능 2027-11-18. EBS 연계는 수특(1월 말)부터 8월 모평 전까지. */
 const DG_SUGGEST={"입문":["12","1"],"개념":["12","2"],"기출":["2","4"],"적용 · N제":["4","6"],"심화":["5","7"],"EBS 연계":["2","8"],"파이널":["9","11"],"실전 모의고사":["9","11"],"복습":["11","11"]};
@@ -7106,7 +7121,7 @@ function dgpYmd(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart
 function dgpMon(iso){ const d=new Date(iso+"T00:00"); d.setDate(d.getDate()-((d.getDay()+6)%7)); return dgpYmd(d); }
 function dgpAdd(iso,n){ const d=new Date(iso+"T00:00"); d.setDate(d.getDate()+n); return dgpYmd(d); }
 function dgpEsc(s){ return (s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-function dgpSpan(t){ const e=new Date(+t.to.slice(0,4),+t.to.slice(5,7),0); return [t.from+"-01",dgpYmd(e)]; }
+function dgpSpan(t){ const e=dgpYmd(new Date(+t.to.slice(0,4),+t.to.slice(5,7),0)), a=t.from+"-01"; return [t.on&&t.on>a&&t.on<=e?t.on:a,e]; }   // on = 달 가운데에 넣은 커리는 넣은 날부터 센다(2026-12-26)
 /* P = {월요일:{tid:n}} — upto(월요일)까지 가장 늦게 적은 값 */
 function dgpActual(t,P,upto){ let v=null,bw=""; Object.keys(P||{}).forEach(w=>{ if(w>upto) return; const x=(P[w]||{})[t.id]; if(x!=null&&x!==""&&w>=bw){ bw=w; v=+x; } }); return v==null?null:{n:v,w:bw}; }
 function dgpPlan(t,d,asOf){
@@ -7159,7 +7174,7 @@ function dgSY(){ const t=mlToday(); const y=+t.slice(0,4), m=+t.slice(5,7); retu
 function dgMonths(d){ const sy=(d&&d.sy)||dgSY(); const out=[]; for(let k=0;k<12;k++){ const dt=new Date(sy-1,11+k,1); out.push(`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}`); } return out; }
 function dgYmOfNum(d,n){ return dgMonths(d).find(x=>+x.slice(5)===+n)||null; }
 function dgMLabel(ym,withY){ return (withY?ym.slice(2,4)+"년 ":"")+(+ym.slice(5))+"월"; }
-function dgGet(sid){ const d=(S.designs||{})[sid]; return d? JSON.parse(JSON.stringify(d)) : {sy:dgSY(),tracks:[],months:{},weeks:{}}; }
+function dgGet(sid){ const o=(S.designs||{})[sid], d=o? JSON.parse(JSON.stringify(o)) : {sy:dgSY(),tracks:[],months:{},weeks:{}}; d.gr=dgGr(sid,d); return d; }
 function dgHas(sid){ const d=(S.designs||{})[sid]; return !!(d&&(d.tracks||[]).length); }
 function dgSave(sid,d,msg){
   d.updated=new Date().toISOString(); d.months=d.months||{}; d.weeks=d.weeks||{};
@@ -7175,7 +7190,7 @@ function dgWeeksOfMonth(ym){ const out=[]; let w=mlMonday(ym+"-01"); if(w.slice(
 function dgMark(sid,w,tid){ const k="d:"+tid, g=o=>((((o||{})[sid])||{})[w])||[]; return g(S.progress).includes(k)?"done":g(S.progressPart).includes(k)?"part":g(S.progressMiss).includes(k)?"miss":""; }
 const DG_MK={done:["✓","끝냈다","ok"],part:["△","조금 했다","pt"],miss:["✕","못 했다","ms"]};
 function dgMarkTag(m){ return m?`<span class="dg-mk ${DG_MK[m][2]}">${DG_MK[m][0]} ${DG_MK[m][1]}</span>`:`<span class="dg-mk none">학생 체크 전</span>`; }
-const DG_SCOL={"국어":"#B23F2A","수학":"#1F4FA3","영어":"#0E7A5F","한국사":"#7A5A12","통합사회":"#6B3FA0","통합과학":"#0F6F86","제2외국어 · 한문":"#5E6673","기타":"#5E6673"};
+const DG_SCOL={"국어":"#B23F2A","수학":"#1F4FA3","영어":"#0E7A5F","한국사":"#7A5A12","통합사회":"#6B3FA0","통합과학":"#0F6F86","사회 선택":"#8A4B9C","과학 선택":"#2E7A8F","제2외국어 · 한문":"#5E6673","기타":"#5E6673"};
 function dgSubjChip(s){ return `<span class="dg-sj" style="--c:${DG_SCOL[s]||"#5E6673"}">${dgE(s)}</span>`; }
 function dgTrackName(t){ return `${t.plat&&t.plat!=="독학 · 교재"&&t.plat!=="기타"?dgE(t.plat)+" · ":""}${dgE(t.teacher||"")}${t.area?` <small>${dgE(t.area)}</small>`:""}`; }
 function dgLv(t){ const l=t.lv||"수기"; return `<span class="dg-lv ${l==="확인"?"ok":l==="참고"?"rf":"mn"}">${dgE(l)}</span>`; }
@@ -7238,14 +7253,15 @@ function dgAdmTags(m,ty){ return dgAdmOf(m).map(e=>dgEvTag(e,ty)).join(""); }
 function dgAdmLegend(noAcad){ return `<div class="dg-elg">${(noAcad?["kice","edu","apply","ebs"]:["kice","edu","apply","ebs","acad"]).map(k=>`<span class="dg-et ${k}"><b>${DG_ADM_K[k]}</b></span>`).join("")}<span class="dg-et kice un"><b>점선</b></span><span>날짜 공고 전(예년 틀로 달만 표시) · 교육청 학평은 고3 재학생만 응시 · 주관은 3월 서울 · 5월 경기 · 7월 인천 · 10월 서울(2027년분은 공고 전이라 예년대로) · 사설 모의고사 · 학원 시험은 «학원 공지 · 일정»에 날짜를 적으면 붙습니다</span><div class="src">출처 · ${dgE(DG_ADM_SRC)}</div></div>`; }
 function dgGridHTML(d,tracks,o){
   o=o||{}; const ms=dgMonths(d), cur=mlToday().slice(0,7), fade=o.fade||[];
-  const T=dgSortTracks(tracks||[]), subs=DG_CORE.concat(DG_SUBJ.map(x=>x.k).filter(k=>!DG_CORE.includes(k)&&T.some(t=>t.subj===k)));
+  const low=dgLow(d), core=dgCoreOf(d), T=dgSortTracks(tracks||[]), subs=core.filter(k=>!/선택$/.test(k)||T.some(t=>t.subj===k)||!o.mini).concat(DG_SUBJ.map(x=>x.k).filter(k=>!core.includes(k)&&T.some(t=>t.subj===k)));
   let h=`<div class="dg-gw"><div class="dg-mg${o.mini?" mini":""}"><div class="dg-mh0"></div>`;
   h+=ms.map(m=>`<div class="dg-mh${m===cur?" cur":""}${o.nav?" nav":""}"${o.nav?` data-dgm="${m}"`:""}>${(m===ms[0]||m.slice(5)==="01")?`<small>${m.slice(2,4)}년</small>`:""}<b>${+m.slice(5)}월</b>${m===cur?`<small class="now">이번 달</small>`:""}</div>`).join("");
   const ty=(d.sy||dgSY())+1;
-  h+=`<div class="tt-fl">입시 일정</div>`+ms.map(m=>`<div class="dg-evc">${dgAdmTags(m,ty)}</div>`).join("");
+  h+=`<div class="tt-fl">${low?"시험":"입시 일정"}</div>`+ms.map(m=>`<div class="dg-evc">${low?dgAdm12(m,d.gr):dgAdmTags(m,ty)}</div>`).join("");
   const anyA=ms.some(m=>dgAcadOf(m).length);
   h+=`<div class="tt-fl">사설 · 학원</div>`+(anyA? ms.map(m=>`<div class="dg-evc">${dgAcadOf(m).map(e=>dgEvTag(e)).join("")}</div>`).join("")
-     : `<div class="dg-evc span">사설 모의고사 · 학원 시험 날짜는 «학원 공지 · 일정»에 적으면 달마다 여기 붙습니다 — 2028학년도용 사설 모의고사 일정은 업체들이 아직 내지 않았습니다(예년 1~2월 공지).</div>`);
+     : `<div class="dg-evc span">${low?"학원 시험 날짜는 «학원 공지 · 일정»에 적으면 달마다 여기 붙습니다.":"사설 모의고사 · 학원 시험 날짜는 «학원 공지 · 일정»에 적으면 달마다 여기 붙습니다 — 2028학년도용 사설 모의고사 일정은 업체들이 아직 내지 않았습니다(예년 1~2월 공지)."}</div>`);
+  h+=dgLoadRow(T,ms);
   subs.forEach(s=>{
     const R=T.filter(t=>t.subj===s), who=[...new Set(R.map(t=>t.teacher).filter(Boolean))];
     h+=`<div class="tt-sl dg-msl" style="--c:${DG_SCOL[s]||"#5E6673"}"><b>${dgE(s)}</b><span>${who.length?who.map(dgE).join("\n"):"아직 없음"}</span></div>`;
@@ -7253,7 +7269,7 @@ function dgGridHTML(d,tracks,o){
       const A=R.filter(t=>t.from&&t.to&&t.from<=m&&m<=t.to);
       if(!A.length){ h+=`<div class="tt-c none dg-mc${m===cur?" cur":""}${o.add?" add":""}"${o.add?` data-dgadd="${dgE(s)}"`:""}></div>`; return; }
       h+=`<div class="tt-c dg-mc${m===cur?" cur":""}">`+A.map(t=>{ const first=t.from===m||(m===ms[0]&&t.from<m);
-        return `<${o.edit?"button type=\"button\"":"div"} class="dg-mb${first?"":" cont"}${fade.includes(t.id)?" old":""}" style="--c:${DG_SCOL[t.subj]||"#5E6673"}"${o.edit?` data-tk="${t.id}"`:""} title="${dgE((t.teacher||"")+" · "+(t.course||"")+" · "+dgPeriod(t)+(t.desc?" — "+t.desc:""))}"><b>${dgE(t.course||"")}</b>${first?`<span>${dgE(t.stage||"")}${t.teacher&&t.teacher!=="독학"?" · "+dgE(t.teacher):""}</span>`:""}</${o.edit?"button":"div"}>`; }).join("")+`</div>`;
+        return `<${o.edit?"button type=\"button\"":"div"} class="dg-mb${first?"":" cont"}${fade.includes(t.id)?" old":""}" style="--c:${DG_SCOL[t.subj]||"#5E6673"}"${o.edit?` data-tk="${t.id}"`:""} title="${dgE((t.teacher||"")+" · "+(t.course||"")+" · "+dgPeriod(t)+(t.desc?" — "+t.desc:""))}"><b>${dgE(low?dgNm(t):t.course||"")}</b>${first?`<span>${dgE(t.stage||"")}${low?(dgNmSub(t)?" · "+dgE(dgNmSub(t)):""):t.teacher&&t.teacher!=="독학"?" · "+dgE(t.teacher):""}</span>`:""}</${o.edit?"button":"div"}>`; }).join("")+`</div>`;
     });
   });
   return h+`</div></div>`;
@@ -7261,15 +7277,15 @@ function dgGridHTML(d,tracks,o){
 /* ===== 연 ===== */
 function dgYearHTML(sid,ro){
   const d=dgGet(sid), ms=dgMonths(d), cur=mlToday().slice(0,7), T=dgSortTracks(d.tracks||[]);
-  let h=`<div class="card dg-card"><div class="dg-hd"><div><div class="sec-eyebrow">STUDY DESIGN · YEAR</div><h2>연간 학습 설계 <small>${d.sy-1}.12 ~ ${d.sy}.11 · ${d.sy+1}학년도 수능</small></h2></div>
-    <div class="dg-acts">${ro?"":`<label class="dg-sy">수능 연도 <select id="dgSy">${[dgSY()-1,dgSY(),dgSY()+1].map(y=>`<option value="${y}"${y===d.sy?" selected":""}>${y}년 11월 (${y+1}학년도)</option>`).join("")}</select></label><button class="btn sm" id="dgQuick" type="button">한 번에 짜기</button><button class="btn ghost sm" id="dgAdd" type="button">+ 과목 하나 자세히</button>`}</div></div>`;
+  let h=`<div class="card dg-card"><div class="dg-hd"><div><div class="sec-eyebrow">STUDY DESIGN · YEAR</div><h2>연간 학습 설계 <small>${DG_GN[d.gr]} · ${d.sy-1}.12 ~ ${d.sy}.11 · ${d.sy+4-d.gr}학년도 수능</small></h2></div>
+    <div class="dg-acts">${ro?"":`<label class="dg-sy">학년 <select id="dgGr">${[1,2,3].map(g=>`<option value="${g}"${g===d.gr?" selected":""}>${DG_GN[g]}</option>`).join("")}</select></label><label class="dg-sy">${dgLow(d)?"설계하는 해":"수능 연도"} <select id="dgSy">${[dgSY()-1,dgSY(),dgSY()+1].map(y=>`<option value="${y}"${y===d.sy?" selected":""}>${dgLow(d)?`${y-1}.12 ~ ${y}.11`:`${y}년 11월 (${y+1}학년도)`}</option>`).join("")}</select></label><button class="btn sm" id="dgQuick" type="button">한 번에 짜기</button><button class="btn ghost sm" id="dgAdd" type="button">+ 과목 하나 자세히</button>`}</div></div>`;
   h+=dgFlow("year");
   if(!T.length){
-    h+=`<div class="dg-empty"><b>아직 짠 연간 설계가 없습니다.</b> ${ro?"":`«한 번에 짜기»를 누르면 써밋 기본틀(전 과목 · 단계별 시기)이 먼저 깔리고, 인강 듣는 과목만 강사를 바꾸면 됩니다.`}<br>강사 한 명의 커리를 꼼꼼히 고를 때는 «+ 과목 하나 자세히»를 씁니다.</div>`;
-    h+=dgGridHTML(d,[],{nav:true,add:!ro})+dgAdmLegend();
+    h+=`<div class="dg-empty"><b>아직 짠 연간 설계가 없습니다.</b> ${ro?"":`${dgLow(d)?`«한 번에 짜기»를 누르면 ${DG_GN[d.gr]}에게 맞는 무료 EBSi 강좌가 수준별로 먼저 깔리고, 메가 · 대성 · 이투스 · 강남구청 강사로 바꿀 수 있습니다.`:"«한 번에 짜기»를 누르면 써밋 기본틀(전 과목 · 단계별 시기)이 먼저 깔리고, 인강 듣는 과목만 강사를 바꾸면 됩니다."}`}<br>강사 한 명의 커리를 꼼꼼히 고를 때는 «+ 과목 하나 자세히»를 씁니다.</div>`;
+    h+=dgGridHTML(d,[],{nav:true,add:!ro})+(dgLow(d)?dgAdm12Legend():dgAdmLegend());
   } else if(DG_YV==="grid"){
     h+=dgYvSw()+dgGridHTML(d,T,{nav:true,add:!ro,edit:!ro});
-    h+=`<div class="dg-legend">${dgLv({lv:"확인"})} 강사 공식 페이지에서 확인한 커리 · ${dgLv({lv:"수기"})} 멘토가 직접 적은 것 &nbsp;|&nbsp; 칸 안 커리를 누르면 기간 · 이름을 고칩니다. 빈 칸을 누르면 그 과목 커리를 넣습니다. 달 이름을 누르면 그 달 «월» 화면(목표 · 주차)으로 갑니다.</div>`+dgAdmLegend();
+    h+=`<div class="dg-legend">${dgLv({lv:"확인"})} 강사 공식 페이지에서 확인한 커리 · ${dgLv({lv:"수기"})} 멘토가 직접 적은 것 &nbsp;|&nbsp; 칸 안 커리를 누르면 기간 · 이름을 고칩니다. 빈 칸을 누르면 그 과목 커리를 넣습니다. 달 이름을 누르면 그 달 «월» 화면(목표 · 주차)으로 갑니다.</div>`+(dgLow(d)?dgAdm12Legend():dgAdmLegend());
   } else {
     h+=dgYvSw();
     h+=`<div class="dg-gw"><table class="dg-gantt"><thead><tr><th class="lb">과목 · 강사</th>${ms.map((m,i)=>`<th class="${m===cur?"cur":""}">${(i===0||m.slice(5)==="01")?m.slice(2,4)+"년<br>":""}${+m.slice(5)}월</th>`).join("")}</tr></thead><tbody>`;
@@ -7299,15 +7315,15 @@ function dgYearHTML(sid,ro){
 function dgMonthHTML(sid,ym,ro){
   const d=dgGet(sid), A=dgActive(d,ym), W=dgWeeksOfMonth(ym), MG=((d.months||{})[ym]||{}).goals||{};
   let h=`<div class="card dg-card"><div class="dg-hd"><div><div class="sec-eyebrow">STUDY DESIGN · MONTH</div><h2>${+ym.slice(5)}월 목표 · 주차 배분</h2></div>
-    <div class="dg-acts">${ro||!A.length?"":`<button class="btn sm" id="dgMSave" type="button">이달 목표 저장</button>`}</div></div>`;
+    <div class="dg-acts">${ro||!A.length?"":`${A.some(t=>+t.total>0)?`<button class="btn ghost sm" data-dgsplit="1" type="button">강의 수로 주차 나누기</button>`:""}<button class="btn sm" id="dgMSave" type="button">이달 목표 저장</button>`}</div></div>`;
   h+=dgFlow("month");
   if(!A.length){ h+=`<div class="dg-empty">이 달에 걸친 커리가 없습니다. «연» 화면에서 과목 커리와 기간을 먼저 넣으면, 그 기간에 들어 있는 달마다 여기 줄이 생깁니다.</div></div>`; return h; }
-  h+=`<div class="hint" style="margin:0 0 10px">예) 강기분 · 이달 목표 60% → 1주 1–10강 / 2주 11–20강 … 주차 칸에 적은 것이 그 주 «주» 화면과 학생 앱 «이번 주 목표»로 갑니다.</div>`;
+  h+=`<div class="hint" style="margin:0 0 10px">예) ${dgLow(d)?"공통수학1 개념":"강기분"} · 이달 목표 60% → 1주 1–10강 / 2주 11–20강 … 주차 칸에 적은 것이 그 주 «주» 화면과 학생 앱 «이번 주 목표»로 갑니다.</div>`;
   h+=`<div class="dg-gw"><table class="dg-mt"><thead><tr><th class="lb">커리</th><th class="pc">이달 목표</th>${W.map((w,i)=>`<th>${i+1}주 <small>${ttMD(w)}~</small></th>`).join("")}</tr></thead><tbody>`;
   A.forEach(t=>{
     const g=MG[t.id]||{};
     h+=`<tr><td class="lb">${dgSubjChip(t.subj)} <b>${dgE(t.course)}</b><div class="dg-sub">${dgTrackName(t)} · ${dgPeriod(t)}</div>${(()=>{ const st=dgpStatus(t,d,dgProgOf(sid),mlToday()); return st?dgpBar(st):""; })()}</td>
-      <td class="pc"><div class="dg-pct"><input type="number" min="0" max="100" step="5" data-mp="${t.id}" value="${g.pct??""}" ${ro?"disabled":""} placeholder="%"><span>%</span></div><textarea rows="2" data-mt="${t.id}" ${ro?"disabled":""} placeholder="예) 강기분 60%">${dgE(g.text||"")}</textarea></td>`;
+      <td class="pc"><div class="dg-pct"><input type="number" min="0" max="100" step="5" data-mp="${t.id}" value="${g.pct??""}" ${ro?"disabled":""} placeholder="%"><span>%</span></div><textarea rows="2" data-mt="${t.id}" ${ro?"disabled":""} placeholder="예) ${dgLow(d)?"개념":"강기분"} 60%">${dgE(g.text||"")}</textarea></td>`;
     W.forEach(w=>{ const wg=((((d.weeks||{})[w]||{}).goals)||{})[t.id]||{}; const m=dgMark(sid,w,t.id);
       h+=`<td><textarea rows="2" data-wt="${w}|${t.id}" ${ro?"disabled":""} placeholder="이 주 목표">${dgE(wg.text||"")}</textarea><div class="dg-wfoot"><input type="number" min="0" max="100" step="5" data-wp="${w}|${t.id}" value="${wg.pct??""}" ${ro?"disabled":""} placeholder="누적%"><span>%</span>${m?dgMarkTag(m):""}</div></td>`; });
     h+=`</tr>`;
@@ -7322,14 +7338,14 @@ function dgWeekHTML(sid,w,ro){
   const prev=ttAdd(w,-7), PG=((d.weeks||{})[prev]||{}).goals||{};
   const ml=((S.mentorlogs||{})[sid]||{})[w]||{}, C=ml.consult||{};
   let h=`<div class="card dg-card"><div class="dg-hd"><div><div class="sec-eyebrow">STUDY DESIGN · WEEK</div><h2>이번 주 목표 <small>${weekLabelOf(w)}</small></h2></div>
-    <div class="dg-acts">${ro||!A.length?"":`<button class="btn sm" id="dgWSave" type="button">이번 주 목표 저장</button>`}</div></div>`;
+    <div class="dg-acts">${ro||!A.length?"":`${A.some(t=>+t.total>0)?`<button class="btn ghost sm" data-dgsplit="1" type="button">강의 수로 채우기</button>`:""}<button class="btn sm" id="dgWSave" type="button">이번 주 목표 저장</button>`}</div></div>`;
   h+=dgFlow("week");
   if(!A.length) h+=`<div class="dg-empty">이 주(${+ym.slice(5)}월)에 걸친 커리가 없습니다. «연» 화면에서 과목 커리를 넣고 «월» 화면에서 주차 목표를 나누면 여기 섭니다. 요일별 시간 · 분량은 아래 주간 시간표에 적습니다.</div>`;
   else {
     h+=`<div class="dg-wl">`;
     A.forEach(t=>{ const g=WG[t.id]||{}, mg=(((d.months||{})[ym]||{}).goals||{})[t.id]||{}, m=dgMark(sid,w,t.id);
       h+=`<div class="dg-wr"><div class="l">${dgSubjChip(t.subj)} <b>${dgE(t.course)}</b><div class="dg-sub">${dgTrackName(t)}${mg.pct!=null&&mg.pct!==""?` · 이달 목표 ${dgE(mg.pct)}%`:""}${mg.text?` · ${dgE(mg.text)}`:""}</div></div>
-        <div class="m"><input data-wt="${w}|${t.id}" value="${dgE(g.text||"")}" ${ro?"disabled":""} placeholder="이 주 목표 (예: 강기분 1–10강)"><div class="dg-pct sm"><input type="number" min="0" max="100" step="5" data-wp="${w}|${t.id}" value="${g.pct??""}" ${ro?"disabled":""} placeholder="누적%"><span>%</span></div></div>
+        <div class="m"><input data-wt="${w}|${t.id}" value="${dgE(g.text||"")}" ${ro?"disabled":""} placeholder="이 주 목표 (예: ${dgLow(d)?"개념 1–4강":"강기분 1–10강"})"><div class="dg-pct sm"><input type="number" min="0" max="100" step="5" data-wp="${w}|${t.id}" value="${g.pct??""}" ${ro?"disabled":""} placeholder="누적%"><span>%</span></div></div>
         <div class="r">${dgMarkTag(m)}</div>${dgProgRow(sid,d,t,w,ro)}</div>`; });
     h+=`</div><div class="dg-legend">요일별로 언제 · 얼마나 할지는 아래 주간 시간표 칸에 적습니다(«편집»). 학생은 학생 앱 «스케줄»에서 이 목표마다 끝냈다 · 조금 했다 · 못 했다를 남깁니다.</div>`;
   }
@@ -7369,7 +7385,9 @@ function dgBind(sid,ds,view,ro){
   box.querySelectorAll("[data-yv]").forEach(b=>b.onclick=()=>{ DG_YV=b.dataset.yv; ttRender(); });
   box.querySelectorAll("[data-dgm]").forEach(b=>b.onclick=()=>{ $("scDate").value=b.dataset.dgm+"-01"; TT.view="month"; try{ renderSchedule(); }catch(e){} ttRender(); });
   if(ro) return;
-  const qk=$("dgQuick"); if(qk) qk.onclick=()=>dgQuick(sid);
+  const qk=$("dgQuick"); if(qk) qk.onclick=()=>dgLow(dgGet(sid))?dgQuick12(sid):dgQuick(sid);
+  const gs=$("dgGr"); if(gs) gs.onchange=()=>{ const d=dgGet(sid); d.gr=+gs.value; d.grm=1; dgSave(sid,d,`${DG_GN[d.gr]} 설계로 바꿈`); };
+  box.querySelectorAll("[data-dgsplit]").forEach(b=>b.onclick=()=>dgFillWeeks(box,dgGet(sid),dgGet(sid).tracks||[]));
   box.querySelectorAll("[data-dgadd]").forEach(b=>b.onclick=()=>dgBuilder(sid,{subj:b.dataset.dgadd}));
   const sy=$("dgSy"); if(sy) sy.onchange=()=>{ const d=dgGet(sid); d.sy=+sy.value; dgSave(sid,d,"수능 연도 바꿈"); };
   const add=$("dgAdd"); if(add) add.onclick=()=>dgBuilder(sid);
@@ -7424,12 +7442,13 @@ function dgCustomTeachers(subj,plat){
 }
 function dgBuilder(sid,pre){
   const d=dgGet(sid);
-  const B={subj:(pre&&pre.subj)||"",area:"",plat:"",tk:"",manual:false,mname:"",sel:{},rows:[]};
+  const B={subj:(pre&&pre.subj)||"",area:"",plat:"",tk:"",manual:false,mname:"",sel:{},rows:[],hs:!dgLow(d)};   // hs = 고3 · N수 목록에서 고른다
   const m=dgModal("과목 커리 넣기","과목 → 영역 → 플랫폼 → 강사를 고르면 커리큘럼이 나옵니다. 커리를 눌러 소개를 보고, 고른 뒤 기간을 정하세요.",true);
   const body=m.querySelector(".dg-mbody");
-  const teachers=()=>{ if(!B.subj||!B.plat) return []; const base=DG_T.filter(t=>(t.s===B.subj||t.s==="*")&&t.p===B.plat); const cu=dgCustomTeachers(B.subj,B.plat).filter(c=>!base.some(b=>b.n===c.n)); return base.concat(cu); };
+  const teachers=()=>{ if(!B.subj||!B.plat) return []; const base=B.hs?DG_T.filter(t=>(t.s===B.subj||t.s==="*")&&t.p===B.plat):L12.pool(B.subj,B.plat,d.gr).filter(t=>!B.area||t.c.some(c=>c.a===B.area)); const cu=dgCustomTeachers(B.subj,B.plat).filter(c=>!base.some(b=>b.n===c.n)); return base.concat(cu); };
   const curT=()=>{ if(B.manual) return null; return teachers().find(t=>t.n===B.tk)||null; };
-  const courses=()=>{ const t=curT(); if(t) return t.c.length?t.c:[]; return []; };
+  const courses=()=>{ const t=curT(); if(t) return B.hs||!B.area?t.c:t.c.filter(c=>!c.a||c.a===B.area); return []; };
+  const areas=()=>{ const S0=DG_SUBJ.find(x=>x.k===B.subj); if(B.hs) return S0?S0.areas:[]; return [...new Set(L12.T.filter(t=>t.s===B.subj).flatMap(t=>t.c.filter(c=>c.g===12||c.g===d.gr).map(c=>c.a)))]; };
   const useGeneric=()=>B.plat==="독학 · 교재"||B.manual||(curT()&&!curT().c.length);
   const chips=(arr,cur,key)=>arr.map(x=>`<button type="button" class="dg-chip${x===cur?" on":""}" data-${key}="${dgE(x)}">${dgE(x)}</button>`).join("");
   const syncRows=()=>{
@@ -7442,12 +7461,12 @@ function dgBuilder(sid,pre){
       let [f,t]=dgSugRange(d,c);
       if(!c.m&&nx){ const i=ms.indexOf(nx); f=nx; t=ms[Math.min(11,i+1)]; }
       nx=ms[Math.min(11,ms.indexOf(t)+1)];
-      return {n:c.n,st:c.st||"",dsc:c.d||"",from:f,to:t,hasM:!!c.m}; }).concat(keep);
+      return {n:c.n,st:c.st||"",dsc:c.d||"",from:f,to:t,hasM:!!c.m&&!c.sug,a:c.a||"",k:c.k||0}; }).concat(keep);
   };
   const draw=()=>{
-    const S0=DG_SUBJ.find(x=>x.k===B.subj);
-    let h=`<div class="dg-step"><div class="k">1 과목</div>${chips(DG_SUBJ.map(x=>x.k),B.subj,"subj")}</div>`;
-    if(B.subj&&S0&&S0.areas.length) h+=`<div class="dg-step"><div class="k">2 영역 <small>(선택 — 2028 수능은 선택과목이 없어 영역으로 나눕니다)</small></div><button type="button" class="dg-chip${!B.area?" on":""}" data-area="">전체</button>${chips(S0.areas,B.area,"area")}</div>`;
+    const S0={areas:areas()}; let h=dgLow(d)?`<div class="dg-step"><div class="k">${DG_GN[d.gr]} 설계 <small>— 학년은 «연» 화면 위에서 바꿉니다</small></div><button type="button" class="dg-chip${B.hs?"":" on"}" data-hs="">${DG_GN[d.gr]} 강의</button><button type="button" class="dg-chip${B.hs?" on":""}" data-hs="1">고3 · N수 강의에서 고르기</button></div>`:"";
+    h+=`<div class="dg-step"><div class="k">1 과목</div>${chips(DG_SUBJ.map(x=>x.k).filter(k=>B.hs?!/선택$/.test(k):true),B.subj,"subj")}</div>`;
+    if(B.subj&&S0&&S0.areas.length) h+=`<div class="dg-step"><div class="k">2 영역 <small>${B.hs?"(선택 — 2028 수능은 선택과목이 없어 영역으로 나눕니다)":"— 교과목을 고르면 그 과목 강의만 나옵니다"}</small></div><button type="button" class="dg-chip${!B.area?" on":""}" data-area="">전체</button>${chips(S0.areas,B.area,"area")}</div>`;
     if(B.subj) h+=`<div class="dg-step"><div class="k">3 플랫폼</div>${chips(DG_PLAT,B.plat,"plat")}</div>`;
     if(B.subj&&B.plat){
       const T=teachers();
@@ -7460,7 +7479,8 @@ function dgBuilder(sid,pre){
         h+=`<div class="dg-step"><div class="k">5 커리큘럼 ${gen?`<small>— ${t&&!B.manual?"이 강사는 커리를 아직 확인하지 못했습니다. ":""}써밋 단계 틀로 고르거나 아래에 직접 적으세요</small>`:"<small>— 눌러서 소개를 보고, 넣을 것을 고르세요</small>"}</div>`;
         if(t&&t.note) h+=`<div class="dg-note">${dgE(t.note)}</div>`;
         const L=gen?DG_GENERIC:list;
-        h+=`<div class="dg-cl">${L.map((c,i)=>`<div class="dg-ci${B.sel[i]?" on":""}" data-ci="${i}"><div class="h"><span class="ck">${B.sel[i]?"✓":""}</span><b>${dgE(c.n)}</b>${c.a?` <small>${dgE(c.a)}</small>`:""}<span class="st">${dgE(c.st||"")}</span></div><div class="d">${dgE(c.d||"")}${c.m?` <em>· 페이지에 적힌 시기 ${+c.m[0]}–${+c.m[1]}월</em>`:""}</div></div>`).join("")}</div>`;
+        h+=`<div class="dg-cl">${L.map((c,i)=>`<div class="dg-ci${B.sel[i]?" on":""}" data-ci="${i}"><div class="h"><span class="ck">${B.sel[i]?"✓":""}</span><b>${dgE(c.n)}</b>${c.a?` <small>${dgE(c.a)}</small>`:""}<span class="st">${dgE(c.st||"")}</span></div><div class="d">${dgE(c.d||"")}${c.m?` <em>${c.d?"· ":""}${c.sug?"써밋 제안":"페이지에 적힌 시기"} ${+c.m[0]}–${+c.m[1]}월</em>`:""}${c.k?` · ${c.k}강`:""}</div></div>`).join("")}</div>`;
+        if(t&&t.l12) h+=`<div class="dg-src">출처 · <a href="${dgE(L12.link(t.p,t.s))}" target="_blank" rel="noopener">${dgE(L12.SRC[t.p][0])}</a> · 확인 ${L12.AT}</div>`;
         if(src) h+=`<div class="dg-src">출처 · <a href="${dgE(src.u)}" target="_blank" rel="noopener">${dgE(src.t)}</a> · 확인 ${dgE(src.at)} ${t.lv?dgLv(t):""}</div>`;
         h+=`<div class="dg-man2"><input id="dgManC" placeholder="목록에 없는 커리 직접 적기 (예: 2028 수능특강 문학)"><select id="dgManSt">${DG_STAGES.map(s=>`<option>${s}</option>`).join("")}</select><button type="button" class="btn ghost sm" id="dgManAdd">+ 추가</button></div>`;
       }
@@ -7474,7 +7494,8 @@ function dgBuilder(sid,pre){
   };
   const bind=()=>{
     body.querySelectorAll("[data-subj]").forEach(b=>b.onclick=()=>{ B.subj=b.dataset.subj; B.area=""; B.plat=""; B.tk=""; B.manual=false; B.sel={}; B.rows=[]; draw(); });
-    body.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>{ B.area=b.dataset.area; draw(); });
+    body.querySelectorAll("[data-area]").forEach(b=>b.onclick=()=>{ B.area=b.dataset.area; if(!B.hs){ B.tk=""; B.sel={}; B.rows=B.rows.filter(r=>r.manual); } draw(); });
+    body.querySelectorAll("[data-hs]").forEach(b=>b.onclick=()=>{ B.hs=!!b.dataset.hs; Object.assign(B,{subj:"",area:"",plat:"",tk:"",manual:false,sel:{},rows:[]}); draw(); });
     body.querySelectorAll("[data-plat]").forEach(b=>b.onclick=()=>{ B.plat=b.dataset.plat; B.tk=""; B.manual=B.plat==="독학 · 교재"; B.sel={}; B.rows=[]; draw(); });
     body.querySelectorAll("[data-tk]").forEach(b=>b.onclick=()=>{ B.tk=b.dataset.tk; B.manual=false; B.sel={}; B.rows=B.rows.filter(r=>r.manual); draw(); });
     const mb=body.querySelector("[data-man]"); if(mb) mb.onclick=()=>{ B.manual=true; B.tk=""; B.sel={}; draw(); };
@@ -7494,8 +7515,9 @@ function dgBuilder(sid,pre){
     if(!B.rows.length) return alert("커리를 하나 이상 고르거나 직접 적으세요.");
     const note=(body.querySelector("#dgNote")||{}).value||"";
     const src=t&&t.src&&DG_SRC[t.src]?DG_SRC[t.src]:null;
-    B.rows.forEach(r=>d.tracks.push({id:dgUid(),subj:B.subj,area:B.area||"",plat:B.plat,teacher:tname||"독학",course:r.n,stage:r.st||"",desc:r.dsc||"",
-      lv:(r.manual||B.manual||!t)?"수기":(t.lv==="이름만"?"수기":t.lv),src:src&&!r.manual?src.t:"",srcUrl:src&&!r.manual?src.u:"",from:r.from,to:r.to,note:note.trim()}));
+    const l12=t&&t.l12;
+    B.rows.forEach(r=>d.tracks.push(Object.assign({id:dgUid(),subj:B.subj,area:r.a||B.area||"",plat:B.plat,teacher:tname||"독학",course:r.n,stage:r.st||"",desc:r.dsc||"",
+      lv:(r.manual||B.manual||!t)?"수기":(t.lv==="이름만"?"수기":t.lv),src:l12&&!r.manual?L12.SRC[t.p][0]:src&&!r.manual?src.t:"",srcUrl:l12&&!r.manual?L12.link(t.p,B.subj):src&&!r.manual?src.u:"",from:r.from,to:r.to,note:note.trim()},dgTot(r),dgLow(d)?dgOn(r.from,r.to):{})));
     m.remove(); dgSave(sid,d,`${B.subj} 커리 ${B.rows.length}개 넣음`);
   };
   draw();
@@ -7642,6 +7664,81 @@ function dgReportBlock(sid,month,repSec){
     W.forEach(w=>{ const wg=((((d.weeks||{})[w]||{}).goals)||{})[t.id]||{}; h+=`<td>${ntEsc(wg.text||"")||"–"}${wg.pct!=null&&wg.pct!==""?` (${ntEsc(wg.pct)}%)`:""}${mk(dgMark(sid,w,t.id))}</td>`; });
     h+=`</tr>`; });
   return h+`</tbody></table>`;
+}
+
+/* ===================================================== 고1 · 고2 (2026-12-26)
+   원장 «인강 대부분이 고3 강의 — 고1 · 2 학년별 · 과목별 강의를 연 · 월 · 주 · 일에 반영». 목록과 «써밋 제안 길»은 lectures12.js 한 곳.
+   · 학년 d.gr = 설계하는 해(sy)의 새 학년. 학생 학년(gy 학년도에 적은 것)에서 셈하고, 손으로 고르면 d.grm=1 로 붙든다.
+   · 고1 · 2 는 내신이 중심 — 방학에 개념, 학기 중에 문제 · 교과서, 시험 달에 직전 정리. 고3 틀(모평 · 수특 · 파이널)을 쓰지 않는다.
+   · 강의 수(k)를 아는 강좌는 총 분량으로 함께 넣어, 주당 강의 수와 주차 배분을 바로 셈한다. */
+const DG_GN={1:"고1",2:"고2",3:"고3 · N수"};
+const dgLow=d=>typeof L12!=="undefined"&&d&&(d.gr===1||d.gr===2);
+function dgGr(sid,d){ if(d&&d.grm&&d.gr) return d.gr; const s=((S.students||[]).find(x=>x.id===sid))||{}, b={"예비고1":0,"고1":1,"고2":2}[s.grade]; if(b==null) return 3;
+  const sy=(d&&d.sy)||dgSY(); return Math.max(1,Math.min(3,b+(sy-(s.gy||schoolYear())))); }
+function dgCoreOf(d){ return dgLow(d)?L12.SUBJ[d.gr]:DG_CORE; }
+/* 고1 · 2 의 달 — 학평은 2026년에 3 · 6 · 9 · 10월에 있었다(메가스터디 · EBSi 의 학평 강좌 이름). 2027 날짜는 공고 전이라 점선. 학교 시험은 학교마다 달라 달만. */
+const DG_ADM12=[["03","3월 학평","edu"],["04","1학기 중간","nae"],["06","6월 학평","edu"],["07","1학기 기말","nae"],["09","9월 학평","edu"],["10","2학기 중간","nae"],["10","10월 학평","edu"],["12","2학기 기말","nae"]];
+function dgAdm12(m,gr){ return DG_ADM12.filter(x=>x[0]===m.slice(5)&&!(gr===1&&x[0]==="12")).map(([,t,k])=>`<span class="dg-et ${k} un" title="${k==="nae"?"학교마다 날짜가 다릅니다 — 학사일정에서 확인":"예년 틀 — 날짜 공고 전"}"><b>${t}</b></span>`).join(""); }
+function dgAdm12Legend(){ return `<div class="dg-elg"><span class="dg-et nae un"><b>학교 시험</b></span><span class="dg-et edu un"><b>학력평가</b></span><span>모두 예년 틀로 달만 적었습니다. 학교 시험 날짜는 학교 학사일정, 학평 날짜는 교육청 공고를 보세요.</span></div>`; }
+/* 좁은 칸 이름 — «[올림포스] 공통수학1 (강사)»는 과목이 먼저 보이게 뒤집는다 */
+function dgNm(t){ const m=/^\[([^\]]+)\]\s*(.+)$/.exec(t.course||""); return !m?(t.course||""):m[1]===t.area?`${m[1]} · ${m[2]}`:m[2].replace(/\s*\([^)]*\)$/,"").replace(/ — .*$/,""); }
+function dgNmSub(t){ const m=/^\[([^\]]+)\]/.exec(t.course||""); return m&&m[1]!==t.area?m[1]:(t.teacher&&t.teacher!=="독학"?t.teacher:""); }
+const dgTot=c=>c.k?{total:c.k,unit:"강"}:{};
+const dgOn=(f,to)=>{ const t=mlToday(), m=t.slice(0,7); return f<=m&&m<=to&&t>f+"-01"?{on:t}:{}; };
+/* 달마다 한 주에 몇 강인가 — 총 분량을 아는 커리만 더한다 */
+function dgLoad(T,ms){ return ms.map(m=>{ let n=0,un=0; T.forEach(t=>{ if(!t.from||!t.to||m<t.from||m>t.to) return; if(!(+t.total>0)||(t.unit&&t.unit!=="강")){ un++; return; } const [a,b]=dgpSpan(t); n+=t.total/Math.max(1,(new Date(b+"T00:00")-new Date(a+"T00:00"))/864e5/7); }); return {n:Math.round(n),un}; }); }
+function dgLoadRow(T,ms){ const L=dgLoad(T,ms); if(!L.some(x=>x.n)) return ""; const mx=Math.max(...L.map(x=>x.n));
+  return `<div class="tt-fl">한 주 강의</div>`+L.map(x=>`<div class="dg-ld" title="총 강의 수를 아는 커리만 더한 값${x.un?` · 강의 수를 모르는 커리 ${x.un}개는 빠짐`:""}"><i style="height:${mx?Math.round(x.n/mx*26):0}px"></i><b>${x.n||"–"}</b>${x.n?"<small>강</small>":""}</div>`).join(""); }
+/* 주차 나누기 — 커리 기간에 강의를 고르게. 첫 주는 1강부터, 마지막 주는 끝까지 */
+function dgSplit(t,w){ const T=+t.total; if(!(T>0)||!t.from||!t.to) return null; const [a,b]=dgpSpan(t), all=[]; let x=mlMonday(a); if(x<a) x=ttAdd(x,7); while(x<=b){ all.push(x); x=ttAdd(x,7); } const i=all.indexOf(w); if(i<0) return null;
+  const at=k=>Math.round(T*k/all.length), f=at(i)+1, to=at(i+1), u=t.unit||"강"; return to<f?{text:`복습 · 밀린 ${u}`,pct:Math.round(to/T*100)}:{text:f===to?`${to}${u}`:`${f}–${to}${u}`,pct:Math.round(to/T*100)}; }
+function dgFillWeeks(box,d,A){ let n=0; box.querySelectorAll("[data-wt]").forEach(e=>{ if(e.value.trim()||e.disabled) return; const [w,id]=e.dataset.wt.split("|"), t=A.find(x=>x.id===id), s=t&&dgSplit(t,w); if(!s) return; e.value=s.text; const p=box.querySelector(`[data-wp="${w}|${id}"]`); if(p&&p.value==="") p.value=s.pct; e.classList.add("dg-new"); n++; });
+  toast(n?`빈 칸 ${n}개를 강의 수로 나눴습니다 — 보고 고친 뒤 «저장»을 누르세요`:"나눌 빈 칸이 없습니다 — 총 강의 수가 적힌 커리만 나눕니다"); return n; }
+/* 이번 주에 할 강의 — 주간 시간표 칸에서 눌러 넣는다 */
+function dgWeekPicks(sid,w){ const d=dgGet(sid), WG=((d.weeks||{})[w]||{}).goals||{}; return dgActive(d,w.slice(0,7)).concat(dgActive(d,ttAdd(w,6).slice(0,7))).filter((t,i,a)=>a.findIndex(x=>x.id===t.id)===i).map(t=>{ const g=(WG[t.id]||{}).text||((dgSplit(t,w)||{}).text)||""; return {subj:t.subj,area:t.area||"",text:(t.course.replace(/^\[(고1·2 수능개념|20\d\d[^\]]*)\]\s*/,"")+(g&&!g.includes(t.course)?" "+g:"")).trim()}; }); }
+
+/* ── 한 번에 짜기(고1 · 2) — 과목마다 «EBSi 길»의 수준을 고르거나, 다른 플랫폼 강사를 고른다 ── */
+function dgQuick12(sid){
+  const d=dgGet(sid), gr=d.gr, ms=dgMonths(d), old=d.tracks||[], has=s=>old.filter(t=>t.subj===s).length;
+  const Q={copy:"",rows:L12.SUBJ[gr].map(s=>({s,on:!has(s)&&!/선택$/.test(s)&&!(gr===2&&s==="한국사"),plat:"길",lv:"기본",ar:[],tk:"",sel:{}}))};
+  const m=dgModal(`한 번에 짜기 — ${DG_GN[gr]} 12달 틀`,"무료인 EBSi 강좌로 짠 «써밋 제안 길»이 먼저 깔려 있습니다. 과목마다 수준을 고르거나 다른 플랫폼 강사로 바꾸세요. 방학에는 개념, 학기 중에는 문제와 교과서로 달을 나눴습니다.",true);
+  m.querySelector(".tt-mbox").classList.add("dg-xwide"); const body=m.querySelector(".dg-mbody");
+  m.querySelector(".dg-mleft").innerHTML=`<button class="btn ghost sm" type="button" id="dgQdet">과목 하나씩 자세히 넣기</button>`; m.querySelector("#dgQdet").onclick=()=>{ m.remove(); dgBuilder(sid); };
+  const tl=r=>{ const L=L12.pool(r.s,r.plat,gr).map(t=>Object.assign({},t,{c:r.ar.length?t.c.filter(c=>r.ar.includes(c.a)):t.c})).filter(t=>t.c.length); return L.concat(dgCustomTeachers(r.s,r.plat).filter(c=>!L.some(b=>b.n===c.n))); };
+  const cl=r=>r.plat==="길"?(/선택$/.test(r.s)&&!r.ar.length?[]:L12.path(gr,r.s,r.lv,r.ar).map(x=>Object.assign({},x.c,{m:[x.from,x.to].map(String),tn:x.teacher}))):((tl(r).find(t=>t.n===r.tk)||{c:[]}).c);
+  /* 처음 켤 것 — 길은 전부. 강사는 영역마다 개념 하나와 문제 하나 */
+  const def=(r,L)=>{ const o={}; if(r.plat==="길"){ L.forEach((c,i)=>o[i]=true); return o; } const seen={}; L.forEach((c,i)=>{ const k=c.a+(c.st==="개념"?"개":/적용/.test(c.st)?"문":""); if(!/[개문]$/.test(k)||seen[k]) return; seen[k]=1; o[i]=true; }); if(!Object.keys(o).length) L.forEach((c,i)=>{ if(i<3) o[i]=true; }); return o; };
+  const plan=()=>{ if(Q.copy){ const sd=(S.designs||{})[Q.copy]; return ((sd&&sd.tracks)||[]).filter(t=>t.from&&t.to).map(t=>Object.assign({},t,{id:dgUid(),from:ms.includes(t.from)?t.from:ms[0],to:ms.includes(t.to)?t.to:ms[11],note:""})); }
+    const out=[]; Q.rows.forEach(r=>{ if(!r.on) return; const L=cl(r), p=r.plat==="길"?"EBSi":r.plat; if(!r.sel._) r.sel=Object.assign({_:1},def(r,L)); L.forEach((c,i)=>{ if(!r.sel[i]) return; const [f,to]=dgSugRange(d,c), kn=!!(c.a);
+      out.push(Object.assign({id:dgUid(),subj:r.s,area:c.a||"",plat:p,teacher:r.plat==="길"?c.tn:r.tk,course:c.n,stage:c.st||"",desc:c.d||"",lv:kn?"확인":"수기",src:kn?L12.SRC[p][0]:"",srcUrl:kn?L12.link(p,r.s):"",from:f,to,note:""},dgTot(c),dgOn(f,to))); }); }); return out; };
+  const reset=r=>{ r.sel={}; };
+  const draw=()=>{ const P=plan();
+    let h=`<div class="dg-qtop"><span class="k">켜진 과목 한꺼번에</span>${L12.LV.map(v=>`<button type="button" class="dg-chip" data-qlv="${v}" title="${dgE(L12.LVT[v])}">EBSi 길 · ${v}</button>`).join("")}${L12.PLAT.filter(p=>p!=="강남구청").map(p=>`<button type="button" class="dg-chip ghost" data-qall="${p}">${p}</button>`).join("")}`;
+    const others=Object.keys(S.designs||{}).filter(k=>k!==sid&&(((S.designs[k]||{}).tracks)||[]).length&&dgGet(k).gr===gr);
+    if(others.length) h+=`<label class="dg-qcp">같은 학년 설계 그대로 <select id="dgQc"><option value="">쓰지 않음</option>${others.map(k=>`<option value="${dgE(k)}"${Q.copy===k?" selected":""}>${dgE(typeof studentName==="function"?studentName(k):k)} (${S.designs[k].tracks.length}개)</option>`).join("")}</select></label>`;
+    h+=`</div><div class="dg-lvt">${L12.LV.map(v=>`<span><b>${v}</b> ${dgE(L12.LVT[v])}</span>`).join("")}</div>`;
+    if(!Q.copy){ h+=`<div class="dg-gw"><table class="dg-qt"><thead><tr><th>과목</th><th>어디서</th><th>수준 · 강사</th><th>넣을 강좌 <small>— 눌러서 빼거나 더합니다</small></th></tr></thead><tbody>`;
+      Q.rows.forEach((r,ri)=>{ const L=cl(r), n=has(r.s), dis=r.on?"":" disabled", el=/선택$/.test(r.s); if(!r.sel._) r.sel=Object.assign({_:1},def(r,L)); const T=r.plat==="길"?[]:tl(r);
+        h+=`<tr class="${r.on?"":"off"}"><td class="s"><label class="dg-qs"><input type="checkbox" data-qon="${ri}"${r.on?" checked":""}> ${dgSubjChip(r.s)}</label>${n?`<div class="dg-sub">이미 ${n}개 있음${r.on?" — 더합니다":""}</div>`:""}</td>
+          <td><select data-qp="${ri}"${dis}><option value="길"${r.plat==="길"?" selected":""}>EBSi 길 (무료)</option>${L12.PLAT.map(p=>`<option value="${p}"${p===r.plat?" selected":""}>${p}</option>`).join("")}</select></td>
+          <td>${el&&r.on?`<div class="dg-ars">${L12.AREAS[r.s].map(a=>`<button type="button" class="dg-chip${r.ar.includes(a)?" on":""}" data-qar="${ri}|${a}">${a}</button>`).join("")}</div>`:""}${r.plat==="길"?`<div class="dg-lvs">${L12.LV.map(v=>`<button type="button" class="dg-chip${v===r.lv?" on":""}" data-qr="${ri}|${v}"${dis}>${v}</button>`).join("")}</div>`:`<select data-qt="${ri}"${dis}><option value="">강사 고르기 (${T.length}명)</option>${T.map(x=>`<option value="${dgE(x.n)}"${x.n===r.tk?" selected":""}>${dgE(x.n)} · ${x.c.length}강좌</option>`).join("")}</select>`}</td>
+          <td><div class="dg-cl12">${!r.on?`<span class="dg-sub">꺼 둠${el?" — 학교에서 듣는 과목을 고를 때 켜세요":""}</span>`:!L.length?`<span class="dg-sub">${el&&!r.ar.length&&r.plat==="길"?"왼쪽에서 학교에서 듣는 과목을 고르세요":T.length||r.plat==="길"?"강사를 고르면 강좌가 나옵니다":"이 플랫폼에서 확인한 강좌가 없습니다"}</span>`:L.map((c,i)=>`<button type="button" class="dg-qc${r.sel[i]?" on":""}" data-qc="${ri}|${i}" title="${dgE(c.d||"")}"><b>${dgE(c.n)}</b><span>${dgE(c.st||"")}${c.k?` · ${c.k}강`:""} · ${+c.m[0]}${c.m[0]===c.m[1]?"":"–"+(+c.m[1])}월</span></button>`).join("")}</div></td></tr>`; });
+      h+=`</tbody></table></div>`; }
+    h+=`<div class="dg-note">길은 무료인 EBSi 강좌로만 짠 <b>써밋 제안</b>입니다. 학교 교과서 · 진도 · 시험 범위에 맞춰 바꾸세요.${gr===2?" 대수를 1학기, 미적분Ⅰ을 2학기로 보았습니다. 선택과목은 학교마다 여는 학기가 다릅니다.":""}</div>`;
+    h+=`<div class="dg-qpv"><div class="k">미리보기 — 12달 시간표 <small>새로 넣을 것 ${P.length}개${old.length?" · 흐린 칸은 이미 있는 커리":""}</small></div>${dgGridHTML(d,old.concat(P),{mini:true,fade:old.map(t=>t.id)})}</div>`;
+    const sc=m.querySelector(".tt-mbox"), y=sc.scrollTop; body.innerHTML=h; sc.scrollTop=y; m.querySelector('[data-k="ok"]').textContent=P.length?`${P.length}개 넣기`:"넣기"; bind(); };
+  const bind=()=>{ const each=(q,f)=>body.querySelectorAll(q).forEach(f), sp=v=>{ const i=v.indexOf("|"); return [Q.rows[+v.slice(0,i)],v.slice(i+1)]; };
+    each("[data-qlv]",b=>b.onclick=()=>{ Q.copy=""; Q.rows.forEach(r=>{ if(r.on){ r.plat="길"; r.lv=b.dataset.qlv; reset(r); } }); draw(); });
+    each("[data-qall]",b=>b.onclick=()=>{ Q.copy=""; Q.rows.forEach(r=>{ if(r.on){ r.plat=b.dataset.qall; r.tk=""; reset(r); } }); draw(); });
+    const c=body.querySelector("#dgQc"); if(c) c.onchange=()=>{ Q.copy=c.value; draw(); };
+    each("[data-qon]",x=>x.onchange=()=>{ Q.rows[+x.dataset.qon].on=x.checked; draw(); });
+    each("[data-qp]",x=>x.onchange=()=>{ const r=Q.rows[+x.dataset.qp]; r.plat=x.value; r.tk=""; reset(r); draw(); });
+    each("[data-qt]",x=>x.onchange=()=>{ const r=Q.rows[+x.dataset.qt]; r.tk=x.value; reset(r); draw(); });
+    each("[data-qr]",x=>x.onclick=()=>{ const [r,v]=sp(x.dataset.qr); r.lv=v; reset(r); draw(); });
+    each("[data-qar]",x=>x.onclick=()=>{ const [r,a]=sp(x.dataset.qar); r.ar=r.ar.includes(a)?r.ar.filter(z=>z!==a):r.ar.concat(a); reset(r); draw(); });
+    each("[data-qc]",x=>x.onclick=()=>{ const [r,i]=sp(x.dataset.qc); r.sel[i]=!r.sel[i]; draw(); }); };
+  m.querySelector('[data-k="ok"]').onclick=()=>{ const P=plan(); if(!P.length) return alert("넣을 강좌가 없습니다. 과목을 켜고 강사를 고르세요."); d.tracks=old.concat(P); m.remove(); dgSave(sid,d,`연간 틀 ${P.length}개 넣음`); };
+  draw();
 }
 
 </script>
