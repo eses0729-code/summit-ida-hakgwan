@@ -9,8 +9,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="lectures12.js?v=1"></script>
-<link rel="stylesheet" href="exams.css?v=1">
-<script src="exams.js?v=1"></script>
+<link rel="stylesheet" href="exams.css?v=2">
+<script src="exams.js?v=2"></script>
 <style>
 :root{
   --ink:#22304f;--ink-2:#33446b;--gold:#b08840;--gold-soft:#e8dcc2;
@@ -686,6 +686,7 @@ nav.tabs button.active{color:var(--ink);border-bottom-color:var(--accent)}
 
   <!-- 성적 -->
   <section id="tab-mock" hidden>
+    <div class="card ex-host" id="exGoal" hidden></div>
     <div class="card">
       <div class="eyebrow">MOCK EXAM</div>
       <h2>모의고사 성적</h2>
@@ -1671,10 +1672,10 @@ function tmStart(subj){
     .then(()=>toast(subj+" 시작")).catch(fbErr);
 }
 /* ★ 2026-12-15 입시앱 공부 기록(하나뿐인 그릇)을 읽고 더한다. 못 잇는 학생은 예전처럼 학습관에만 적는다. */
-let IPSI={ok:null,일:[],일정:[],까닭:"",오늘:"",이번주:""};
+let IPSI={ok:null,일:[],일정:[],내신:[],까닭:"",오늘:"",이번주:""};
 async function ipsiLoad(){
   try{ const x=await ipsiCall("hakgwanStudy",{idToken:await auth.currentUser.getIdToken(),할:"읽기"});
-    IPSI=x.ok?{ok:true,일:x.일||[],일정:x.일정||[],까닭:"",오늘:x.오늘,이번주:x.이번주}:{...IPSI,ok:false,까닭:x.까닭||"입시앱과 이어지지 않았습니다"}; }
+    IPSI=x.ok?{ok:true,일:x.일||[],일정:x.일정||[],내신:x.내신||[],까닭:"",오늘:x.오늘,이번주:x.이번주}:{...IPSI,ok:false,까닭:x.까닭||"입시앱과 이어지지 않았습니다"}; }
   catch(e){ IPSI={...IPSI,ok:false,까닭:"입시앱 기록을 읽지 못했습니다 — "+e.message}; }
   tmRender(); scRender();
 }
@@ -1685,7 +1686,7 @@ function exSave(patch,msg){ if(!SID) return; return db.collection("progress").do
 function exMirror(){ if(!IPSI.ok||!S.examOk) return; const f=v=>[v.kind,v.title,v.subject,v.date,v.scope,v.done?1:0].join("|"), L=(IPSI.일정||[]).filter(v=>/시험|수행|제출/.test(v.kind||"")).map(v=>({kind:v.kind,title:v.title||"",subject:v.subject||"",date:v.date,scope:v.scope||"",done:!!v.done})), O=(S.exam||{}).ipsi||[];
   if(L.map(f).join("\n")!==O.map(f).join("\n")) exSave({ipsi:L}); }
 function exCtx(){ const g=gradeNum(); return {data:()=>S.exam||{},save:exSave,today:todayISO(),gr:g<3?g:0,low:g<3,go:()=>{ switchTab("sched"); const e=$("exStu"); if(e) e.scrollIntoView({block:"start"}); window.scrollBy(0,-76); }}; }
-function exRender(){ if(typeof EX==="undefined"||!SID) return; const h=$("exStu"), c=exCtx(), x=c.data(); if(h&&!c.low&&!EX.exams(x).length&&!EX.perfs(x).length) h.parentNode.appendChild(h); /* 고3 · N수는 적은 것이 없으면 맨 아래에 */ EX.mount($("exStu"),exCtx()); EX.mountToday($("exTd"),exCtx()); }
+function exRender(){ if(typeof EX==="undefined"||!SID) return; const h=$("exStu"), c=exCtx(), x=c.data(); if(h&&!c.low&&!EX.exams(x).length&&!EX.perfs(x).length) h.parentNode.appendChild(h); /* 고3 · N수는 적은 것이 없으면 맨 아래에 */ EX.mount($("exStu"),exCtx()); EX.mountToday($("exTd"),exCtx()); EX.mountGoal($("exGoal"),Object.assign(exCtx(),{stu:1,grades:IPSI.ok?IPSI.내신||[]:[],gy:{"예비고1":.5,"고1":1,"고2":2,"고3":3}[(ME||{}).grade]||0})); }
 function tmStop(run){
   const now=Date.now(); let min=Math.round((now-run.s)/60000), cut=false;
   if(min>TM_CAP){ min=TM_CAP; cut=true; }
